@@ -1,24 +1,58 @@
-# Compiled class file
-*.class
+# **General configuration**
+.DS_Store               
+Thumbs.db                
+*.log                    
+*.tmp                    
+*.bak                    
+*.swp                    
 
-# Log file
-*.log
+# **Java/Spring Boot**
+/target/                 
+*.class                  
+*.jar                    
+*.war                   
+*.iml                    
+.idea/                   
+.gradle/                 
+/build/                 
+/.mvn/                   
+*.project               
+*.classpath              
 
-# BlueJ files
-*.ctxt
+# **Node.js/React**
+node_modules/           
+/dist/                   
+/build/                  
+.env                     
+.npm/                    
+.yarn/                   
 
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
+# **AWS/file storage**
+*.pem                    
+*.crt                    
+*.key                    
+/aws/                    
+*.env                    
 
-# Package Files #
-*.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
+# **Testing and Coverage**
+/test-output/            
+/coverage/               
+/.nyc_output/            
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
+# **IDE configuration**
+.vscode/                 
+/.settings/             
+/.metadata/              
+
+# **Operating System**
+Thumbs.db                
+.DS_Store                
+
+# **Virtual machine crash log, see http://www.java.com/en/download/help/error_hotspot.xml**
+hs_err_pid*              
+replay_pid*              
+
+# **Temporary files**
+*.log                    
+*.tmp                    
+*.bak                    
