@@ -2,7 +2,7 @@
 This project is an HR and employee management system with microservices architecture. It uses React for the frontend, Spring Boot for the backend, and AWS for cloud services.
 
 # MicroService Demo Testing
-![02e1751744823cdd6b81f5eb074f437](https://github.com/user-attachments/assets/d41f6555-da7a-45d8-9160-e7eff2a40e44)
+![image](https://github.com/user-attachments/assets/d5c6f6a7-2b1d-42f5-8982-b91c71a1e8df)
 ![02e1751744823cdd6b81f5eb074f437](https://github.com/user-attachments/assets/717c4623-f083-4158-bb30-961c85ca8359)
 ![e86f264a59b1f814432aea89be54618](https://github.com/user-attachments/assets/3a563085-4dc2-4626-a260-800330c895c6)
 
