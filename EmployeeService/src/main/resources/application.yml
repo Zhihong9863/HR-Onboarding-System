@@ -10,4 +10,13 @@ eureka:
     register-with-eureka: true
     fetch-registry: true
 
+cloud:
+  aws:
+    credentials:
+      access-key: AKIAWX2IFI6XDUFJRNHY
+      secret-key: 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
+    region:
+      static: us-east-2
+    s3:
+      bucket: hr-onboarding-files
 # Future additions: database configuration, logs, message queues, etc
