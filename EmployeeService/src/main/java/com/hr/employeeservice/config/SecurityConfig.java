@@ -4,30 +4,31 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration
 public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // configure CSRF
-        CsrfTokenRequestAttributeHandler csrfTokenHandler = new CsrfTokenRequestAttributeHandler();
-        csrfTokenHandler.setCsrfRequestAttributeName("_csrf");
 
+        // 1. Disable CSRF protection for/files/* *
         http.csrf(csrf -> csrf
-                .csrfTokenRequestHandler(csrfTokenHandler) // Set up CSRF token processor
-                .ignoringRequestMatchers(new AntPathRequestMatcher("/api/**")) // Ignore certain paths
+                .ignoringRequestMatchers("/files/**")
         );
 
+        // 2. Release/files/* * and set other requests as release as well
         http.authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll() // Allow all requests to pass
+                .requestMatchers("/files/**").permitAll()
+                .anyRequest().permitAll()
         );
 
+        // If no authentication mechanism is currently required, httpBasic/formLogin can be disabled
+        // To easily enable HTTP Basic, we can add:
+        //   .httpBasic(Customizer.withDefaults())
+        // To enable form login, we can add:
+        //   .formLogin(Customizer.withDefaults())
+
+        // 3. return SecurityFilterChain
         return http.build();
     }
 }
-
-
-
