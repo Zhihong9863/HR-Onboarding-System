@@ -18,5 +18,5 @@ cloud:
     region:
       static: us-east-2
     s3:
-      bucket: hr-onboarding-files
+      bucket: arn:aws:s3:::hr-onboarding-files
 # Future additions: database configuration, logs, message queues, etc

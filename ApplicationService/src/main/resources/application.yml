@@ -3,6 +3,12 @@ server:
 spring:
   application:
     name: ApplicationService
+  datasource:
+    url: jdbc:mysql://database-1.cdws4mqwy8oi.us-east-2.rds.amazonaws.com?useSSL=false&serverTimezone=UTC
+    username: admin
+    password: databasepassword
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
 eureka:
   client:
     service-url:

@@ -10,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 @RestController
 @RequestMapping("/files")
@@ -39,5 +40,10 @@ public class FileController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
         }
         return ResponseEntity.ok(content);
+    }
+    @GetMapping("/list")
+    public ResponseEntity<List<String>> listFiles() {
+        List<String> fileNames = fileService.listFiles();
+        return ResponseEntity.ok(fileNames);
     }
 }
