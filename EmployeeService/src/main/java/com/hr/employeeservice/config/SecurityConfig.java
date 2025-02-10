@@ -13,12 +13,12 @@ public class SecurityConfig {
 
         // 1. Disable CSRF protection for/files/* *
         http.csrf(csrf -> csrf
-                .ignoringRequestMatchers("/files/**")
+                .ignoringRequestMatchers("/files/**", "/employees/**")
         );
 
         // 2. Release/files/* * and set other requests as release as well
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/files/**").permitAll()
+                .requestMatchers("/files/**", "/employees/**").permitAll()
                 .anyRequest().permitAll()
         );
 
