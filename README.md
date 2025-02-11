@@ -17,5 +17,8 @@ This project is an HR and employee management system with microservices architec
 # MongoDB Atlas Testing
 ![image](https://github.com/user-attachments/assets/70511e8d-aabd-4247-a4e8-4aacbf917546)
 
+# login and registration Page CSS
 
-
+![53911739257680_ pic](https://github.com/user-attachments/assets/25ffdd2c-7944-471b-9131-bae65aa45b64)
+![53921739257680_ pic](https://github.com/user-attachments/assets/2f3fb61d-5151-4081-8038-40636e262dde)
+![53941739257680_ pic](https://github.com/user-attachments/assets/594028f9-b9ad-46a9-a278-de4ff322e7e1)
