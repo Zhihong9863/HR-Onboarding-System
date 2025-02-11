@@ -1,5 +1,26 @@
 server:
   port: 8090
+
 spring:
   application:
     name: authentication-server
+  datasource:
+    url: jdbc:mysql://database-1.cdws4mqwy8oi.us-east-2.rds.amazonaws.com/hr_onboarding?useSSL=false&serverTimezone=UTC
+    username: admin
+    password: databasepassword
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update   # During the development phase, update may be used, but during the production phase, it may be changed to validate or none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+# The requirement seems to not require the use of Eureka
+# eureka:
+#   client:
+#     service-url:
+#       defaultZone: http://localhost:8761/eureka
+#     register-with-eureka: false
+#     fetch-registry: false
