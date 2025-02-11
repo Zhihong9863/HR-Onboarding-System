@@ -15,14 +15,14 @@ import lombok.Setter;
 public class Employee {
 
   // Getters and Setters
-  @Id
+
   @Field("UserID")
   private String userId;
-  private String firstName;
-  private String lastName;
-  private String preferredName;
+  private String FirstName;
+  private String LastName;
+  private String PreferredName;
   private String email;// Unique Identifier
 
-  private String cellPhone;
+  private String CellPhone;
 
 }

@@ -20,6 +20,6 @@ public class EmployeeService {
     return employeeRepository.findAll().stream().findFirst(); // Temporary logic for testing
   }
   public Optional<Employee> getEmployeeById(String userId) {
-    return employeeRepository.findById(userId);
+    return employeeRepository.findByUserId(userId);
   }
 }
