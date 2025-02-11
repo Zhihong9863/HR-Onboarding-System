@@ -3,12 +3,16 @@ server:
 spring:
   application:
     name: EmployeeService
+  data:
+    mongodb:
+      uri: mongodb+srv://he027937:PZmSwegHp7lercTc@cluster0.jaedc.mongodb.net/hr-onBoarding?retryWrites=true&w=majority
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka
     register-with-eureka: true
     fetch-registry: true
+
 
 cloud:
   aws:
@@ -20,3 +24,4 @@ cloud:
     s3:
       bucket: arn:aws:s3:::hr-onboarding-files
 # Future additions: database configuration, logs, message queues, etc
+
