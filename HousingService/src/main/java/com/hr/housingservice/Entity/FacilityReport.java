@@ -22,17 +22,17 @@ public class FacilityReport {
     private Integer id;
 
     @ManyToOne
-    @JoinColumn(name = "facility_id")
+    @JoinColumn(name = "facility_id", nullable = false)
     @JsonBackReference
     private Facility facility;
 
-    @Column(name = "employee_id", length = 24)
+    @Column(name = "employee_id", nullable = false, length = 24)
     private String employeeId;
 
     @Column(name = "title", nullable = false, length = 100)
     private String title;
 
-    @Column(name = "description")
+    @Column(name = "description",nullable = false)
     private String description;
 
     @CreationTimestamp

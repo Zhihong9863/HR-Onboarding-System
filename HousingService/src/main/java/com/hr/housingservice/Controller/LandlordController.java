@@ -3,13 +3,15 @@ package com.hr.housingservice.Controller;
 
 import com.hr.housingservice.Entity.Landlord;
 import com.hr.housingservice.Service.LandlordService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/landlords")
+@RequestMapping("/house/landlord")
+@Tag(name = "landlord Controller", description = "API for managing landlord")
 public class LandlordController {
 
     @Autowired
