@@ -8,5 +8,6 @@ public class EmployeeRegisterRequest {
     private String email;
     private String password;
     private String confirmPassword;
-    private String registrationToken; // Registration token sent by HR
+    private String registrationToken;
 }
+

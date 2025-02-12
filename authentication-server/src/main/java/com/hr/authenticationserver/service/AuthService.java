@@ -7,8 +7,16 @@ import com.hr.authenticationserver.repository.RoleRepository;
 import com.hr.authenticationserver.repository.UserRepository;
 import com.hr.authenticationserver.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -17,11 +25,20 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
-    private final PasswordEncoder passwordEncoder;
+//    private final PasswordEncoder passwordEncoder;
+    private final CognitoIdentityProviderClient cognitoClient;
+
+    @Value("${aws.cognito.userPoolId}")
+    private String userPoolId;
+
+    @Value("${aws.cognito.clientId}")
+    private String clientId;
+
+    @Value("${aws.cognito.clientSecret}")
+    private String clientSecret;
 
     /**
-     * Create users and establish associations between users and roles
-     * When employees register, the default role is fixed as "ROLE_EMPLOYEE"
+     * User registration: Save to MySQL (password field with fixed value) and synchronize to Cognito
      */
     public User createUser(String username, String email, String password, String roleName) {
         if (userRepository.findByUsername(username).isPresent()) {
@@ -31,10 +48,11 @@ public class AuthService {
             throw new RuntimeException("Email already exists");
         }
 
+        // Set the password field to 'null' because the actual password is stored in Cognito
         User user = User.builder()
                 .username(username)
                 .email(email)
-                .password(passwordEncoder.encode(password))
+                .password("null")
                 .build();
         userRepository.save(user);
 
@@ -54,7 +72,69 @@ public class AuthService {
         userRoleRepository.save(userRole);
         user.getUserRoles().add(userRole);
 
+        // Synchronize to AWS Cognito
+        registerUserToCognito(username, email, password);
+
         return user;
+    }
+
+    /**
+     * Synchronize user creation using AWS Cognito AdminCreateUser API
+     * A temporary password is used here,
+     * Cognito requests to change the password when the user logs in for the first time
+     */
+    public void registerUserToCognito(String username, String email, String password) {
+        AdminCreateUserRequest createUserRequest = AdminCreateUserRequest.builder()
+                .userPoolId(userPoolId)
+                .username(username)
+                .temporaryPassword(password)
+                .userAttributes(
+                        AttributeType.builder().name("email").value(email).build(),
+                        AttributeType.builder().name("email_verified").value("true").build()
+                )
+                .messageAction("SUPPRESS")
+                .build();
+
+        AdminCreateUserResponse response = cognitoClient.adminCreateUser(createUserRequest);
+
+        //TODO record logs or perform subsequent processing here
+    }
+
+    /**
+     * User login, call Cognito's initiateAuth interface to verify username and password, and return JWT token
+     */
+    public String login(String username, String password) {
+        try {
+            String secretHash = calculateSecretHash(username, clientId, clientSecret);
+
+            InitiateAuthRequest authRequest = InitiateAuthRequest.builder()
+                    .clientId(clientId)
+                    .authFlow(AuthFlowType.USER_PASSWORD_AUTH)
+                    .authParameters(Map.of(
+                            "USERNAME", username,
+                            "PASSWORD", password,
+                            "SECRET_HASH", secretHash
+                    ))
+                    .build();
+
+            InitiateAuthResponse authResponse = cognitoClient.initiateAuth(authRequest);
+            return authResponse.authenticationResult().idToken();
+        } catch (CognitoIdentityProviderException e) {
+            throw new RuntimeException("Login failed: " + e.awsErrorDetails().errorMessage());
+        }
+    }
+
+    private String calculateSecretHash(String username, String clientId, String clientSecret) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            SecretKeySpec keySpec = new SecretKeySpec(clientSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+            mac.init(keySpec);
+            mac.update(username.getBytes(StandardCharsets.UTF_8));
+            byte[] rawHmac = mac.doFinal(clientId.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(rawHmac);
+        } catch (Exception e) {
+            throw new RuntimeException("Error while calculating SECRET_HASH", e);
+        }
     }
 
     public User findByUsername(String username) {

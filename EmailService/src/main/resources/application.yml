@@ -1,11 +1,33 @@
 server:
   port: 8084
+
 spring:
   application:
     name: EmailService
+  mail:
+    host: email-smtp.us-east-2.amazonaws.com
+    port: 587
+    username: AKIAWX2IFI6XMM5POAU5
+    password: BKJc7I4c7ZHIylx5kwVFFJfg1rG+ABGzByFtCKnNwYIp
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.debug: true
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    registration:
+      email:
+        queue: registration.email.queue
+
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka
     register-with-eureka: true
     fetch-registry: true
+
+aws:
+  sns: {}

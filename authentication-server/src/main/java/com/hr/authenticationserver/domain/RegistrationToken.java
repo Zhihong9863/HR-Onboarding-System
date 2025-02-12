@@ -27,7 +27,6 @@ public class RegistrationToken {
     @Column(nullable = false)
     private LocalDateTime expirationDate;  // Expiration date
 
-    // HR user (token creator), ignored upon return to prevent circular references
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "create_by", nullable = false)
     @JsonIgnore

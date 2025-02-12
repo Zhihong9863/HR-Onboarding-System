@@ -6,21 +6,54 @@ spring:
     name: authentication-server
   datasource:
     url: jdbc:mysql://database-1.cdws4mqwy8oi.us-east-2.rds.amazonaws.com/hr_onboarding?useSSL=false&serverTimezone=UTC
-    username: admin
-    password: databasepassword
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:databasepassword}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: update   # During the development phase, update may be used, but during the production phase, it may be changed to validate or none
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+  security:
+    oauth2:
+      client:
+        registration:
+          cognito:
+            client-id: 1buhclshdmuvkctvhrv94snvpk
+            client-secret: 1ncmvhtatk8phve0lpl5o8eev6knftgcq7vuusrc02jtem5oi8k1
+            scope:
+              - phone
+              - openid
+              - email
+            redirect-uri: https://d84l1y8p4kdic.cloudfront.net
+        provider:
+          cognito:
+            issuerUri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg
+            user-name-attribute: username
+      resourceserver:
+        jwt:
+          issuer-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg
 
-# The requirement seems to not require the use of Eureka
-# eureka:
-#   client:
-#     service-url:
-#       defaultZone: http://localhost:8761/eureka
-#     register-with-eureka: false
-#     fetch-registry: false
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    registration:
+      email:
+        queue: registration.email.queue
+
+aws:
+  cognito:
+    userPoolId: us-east-2_XG3MqNWlg
+    clientId: 1buhclshdmuvkctvhrv94snvpk
+    clientSecret: 1ncmvhtatk8phve0lpl5o8eev6knftgcq7vuusrc02jtem5oi8k1
+  access-key: AKIAWX2IFI6XDUFJRNHY
+  secret-key: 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
+  region: us-east-2
+
+registration:
+  link:
+    baseurl: http://localhost:8090/register
