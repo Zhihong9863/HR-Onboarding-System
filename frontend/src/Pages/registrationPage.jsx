@@ -33,7 +33,7 @@ const RegistrationPage = () => {
     };
 
     return (
-        <div className="register-wrapper"> {/* 让整个页面居中 */}
+        <div className="register-wrapper">
             <div className="register-container">
                 <h2 className="register-title">Create an Account</h2>
                 <form onSubmit={handleSubmit} className="register-form">
