@@ -1,8 +1,7 @@
 // src/pages/Home.js
-
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Container, Card, Spinner } from "react-bootstrap";
+import { Container, Card, Spinner, Row, Col } from "react-bootstrap";
 
 const HomePage = () => {
     const [employee, setEmployee] = useState(null);
@@ -11,7 +10,7 @@ const HomePage = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const response = await axios.get("/api/employee/profile");
+                const response = await axios.get("http://localhost:8081/employees/profile");
                 setEmployee(response.data);
             } catch (error) {
                 console.error("Error fetching profile", error);
@@ -24,22 +23,35 @@ const HomePage = () => {
     }, []);
 
     if (loading) {
-        return <Spinner animation="border" role="status"><span className="visually-hidden">Loading...</span></Spinner>;
+        return (
+            <div className="loading-container">
+                <Spinner animation="border" variant="primary" />
+                <p>Loading employee data...</p>
+            </div>
+        );
     }
 
     return (
-        <Container className="mt-5">
-            {employee ? (
-                <Card className="p-4 text-center">
-                    <h2>Welcome, {employee.preferredName}</h2>
-                    <p><strong>First Name:</strong> {employee.firstName}</p>
-                    <p><strong>Last Name:</strong> {employee.lastName}</p>
-                    <p><strong>Cell Phone:</strong> {employee.cellPhone}</p>
-                </Card>
-            ) : (
-                 <h2>No Employee Data Found</h2>
-             )}
-        </Container>
+        <div className="homepage-bg">
+            <Container className="d-flex justify-content-center align-items-center vh-100">
+                <Row>
+                    <Col>
+                        {employee ? (
+                            <Card className="text-center shadow-lg custom-card">
+                                <Card.Body>
+                                    <h2 className="mb-4">Welcome, {employee.preferredName}!</h2>
+                                    <p className="info-text"><strong>First Name:</strong> {employee.firstName}</p>
+                                    <p className="info-text"><strong>Last Name:</strong> {employee.lastName}</p>
+                                    <p className="info-text"><strong>Cell Phone:</strong> {employee.cellPhone}</p>
+                                </Card.Body>
+                            </Card>
+                        ) : (
+                             <h2 className="text-center text-danger">No Employee Data Found</h2>
+                         )}
+                    </Col>
+                </Row>
+            </Container>
+        </div>
     );
 };
 
