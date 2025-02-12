@@ -17,7 +17,7 @@ public class AuthController {
     private final RegistrationTokenService registrationTokenService;
 
     /**
-     * 用户登录接口，使用 Cognito 进行身份验证
+     * Enable OAuth2 Resource Server support to validate JWT from Cognito
      */
     @PostMapping("/login")
     public String login(@RequestParam String username, @RequestParam String password) {
@@ -25,8 +25,7 @@ public class AuthController {
     }
 
     /**
-     * 员工注册接口 (仅通过有效注册令牌访问)
-     * 请求体 JSON 包含： username, email, password, confirmPassword, registrationToken
+     * Employee registration interface (accessed only through valid registration tokens)
      */
     @PostMapping("/register")
     public User registerEmployee(@RequestBody EmployeeRegisterRequest request) {
@@ -42,7 +41,7 @@ public class AuthController {
     }
 
     /**
-     * 根据用户名查询用户信息接口
+     * Query user information interface based on username
      */
     @GetMapping("/user/{username}")
     public User getUser(@PathVariable String username) {
@@ -50,8 +49,7 @@ public class AuthController {
     }
 
     /**
-     * 生成注册令牌接口 (由 HR 调用)
-     * 请求参数: userId (HR 用户 ID), email (目标员工邮箱)
+     * Generate registration token interface (called by HR)
      */
     @PostMapping("/token/generate")
     public RegistrationToken generateToken(@RequestParam Long userId, @RequestParam String email) {
@@ -59,7 +57,7 @@ public class AuthController {
     }
 
     /**
-     * 验证注册令牌接口
+     * Verify the registration token interface
      */
     @GetMapping("/token/validate")
     public RegistrationToken validateToken(@RequestParam String token) {

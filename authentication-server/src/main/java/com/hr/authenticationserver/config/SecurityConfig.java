@@ -16,13 +16,13 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authz -> authz
-                        // 公开注册、令牌接口和首页
+                        // Public registration, token interface, and homepage
                         .requestMatchers("/auth/**", "/").permitAll()
                         .anyRequest().authenticated()
                 )
-                // 启用 OAuth2 登录（使用 Cognito Hosted UI，如需要自定义则后续调整）
+                // Enable OAuth2 login (using Cognito Hosted UI, if customization is required, adjustments will be made later)
                 .oauth2Login(Customizer.withDefaults())
-                // 启用 OAuth2 Resource Server 支持，验证来自 Cognito 的 JWT
+                // Enable OAuth2 Resource Server support to validate JWT from Cognito
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
         return http.build();
     }

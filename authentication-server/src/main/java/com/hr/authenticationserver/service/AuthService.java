@@ -25,10 +25,9 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
-    private final PasswordEncoder passwordEncoder;
+//    private final PasswordEncoder passwordEncoder;
     private final CognitoIdentityProviderClient cognitoClient;
 
-    // Cognito 参数（建议通过配置文件注入，以下硬编码仅作示例）
     @Value("${aws.cognito.userPoolId}")
     private String userPoolId;
 
@@ -39,7 +38,7 @@ public class AuthService {
     private String clientSecret;
 
     /**
-     * 用户注册：保存到 MySQL（密码字段存固定值）并同步到 Cognito
+     * User registration: Save to MySQL (password field with fixed value) and synchronize to Cognito
      */
     public User createUser(String username, String email, String password, String roleName) {
         if (userRepository.findByUsername(username).isPresent()) {
@@ -49,11 +48,11 @@ public class AuthService {
             throw new RuntimeException("Email already exists");
         }
 
-        // 将密码字段设置为 "CognitoManaged"，因为实际密码存储在 Cognito 中
+        // Set the password field to 'null' because the actual password is stored in Cognito
         User user = User.builder()
                 .username(username)
                 .email(email)
-                .password("CognitoManaged")
+                .password("null")
                 .build();
         userRepository.save(user);
 
@@ -73,15 +72,16 @@ public class AuthService {
         userRoleRepository.save(userRole);
         user.getUserRoles().add(userRole);
 
-        // 同步到 AWS Cognito
+        // Synchronize to AWS Cognito
         registerUserToCognito(username, email, password);
 
         return user;
     }
 
     /**
-     * 使用 AWS Cognito AdminCreateUser API 同步创建用户
-     * 这里使用临时密码，用户首次登录时 Cognito 要求修改密码
+     * Synchronize user creation using AWS Cognito AdminCreateUser API
+     * A temporary password is used here,
+     * Cognito requests to change the password when the user logs in for the first time
      */
     public void registerUserToCognito(String username, String email, String password) {
         AdminCreateUserRequest createUserRequest = AdminCreateUserRequest.builder()
@@ -96,11 +96,12 @@ public class AuthService {
                 .build();
 
         AdminCreateUserResponse response = cognitoClient.adminCreateUser(createUserRequest);
-        // 可以在此记录日志或进行后续处理
+
+        //TODO record logs or perform subsequent processing here
     }
 
     /**
-     * 用户登录，调用 Cognito 的 initiateAuth 接口验证用户名和密码，返回 JWT token
+     * User login, call Cognito's initiateAuth interface to verify username and password, and return JWT token
      */
     public String login(String username, String password) {
         try {

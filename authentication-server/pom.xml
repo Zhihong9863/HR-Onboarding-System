@@ -85,7 +85,13 @@
             <version>2.17.28</version>
         </dependency>
 
-        <!-- JWT Library (如果需要自定义验证) -->
+        <!-- RabbitMQ Support -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- JWT Library  -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt</artifactId>

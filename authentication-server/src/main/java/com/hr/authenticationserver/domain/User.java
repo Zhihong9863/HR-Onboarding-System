@@ -26,7 +26,7 @@ public class User {
     @Column(unique = true, nullable = false)
     private String email;
 
-    // 由于密码由 Cognito 管理，这里存储一个固定标识
+    // Due to the password being managed by Cognito, a fixed identifier is stored here
     @Column(nullable = false)
     private String password;
 
