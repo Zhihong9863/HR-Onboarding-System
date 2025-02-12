@@ -1,2 +1,48 @@
-package com.hr.housingservice.Service;public class FacilityReportDetailService {
+package com.hr.housingservice.Service;
+
+import com.hr.housingservice.Dao.FacilityReportDetailDao;
+import com.hr.housingservice.Entity.FacilityReportDetail;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class FacilityReportDetailService {
+
+    @Autowired
+    private FacilityReportDetailDao facilityReportDetailDao;
+
+    public List<FacilityReportDetail> getAllDetails() {
+        return facilityReportDetailDao.findAll();
+    }
+
+    public FacilityReportDetail getDetailById(int id) {
+        return facilityReportDetailDao.findById(id)
+                .orElseThrow(() -> new RuntimeException("FacilityReportDetail with id " + id + " not found."));
+    }
+
+    public FacilityReportDetail addDetail(FacilityReportDetail detail) {
+        return facilityReportDetailDao.save(detail);
+    }
+
+    public FacilityReportDetail updateDetail(FacilityReportDetail detail) {
+        return facilityReportDetailDao.update(detail);
+    }
+
+    public void deleteDetailById(int id) {
+        facilityReportDetailDao.deleteById(id);
+    }
+
+    public List<FacilityReportDetail> getDetailsByReportId(int reportId) {
+        return facilityReportDetailDao.findByFacilityReportId(reportId);
+    }
+
+    public boolean detailExists(int id) {
+        return facilityReportDetailDao.existsById(id);
+    }
+
+    public void deleteAllDetails() {
+        facilityReportDetailDao.deleteAll();
+    }
 }

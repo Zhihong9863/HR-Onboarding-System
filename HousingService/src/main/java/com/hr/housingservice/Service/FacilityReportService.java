@@ -1,12 +1,11 @@
 package com.hr.housingservice.Service;
 
+import com.hr.housingservice.Dao.FacilityReportDao;
 import com.hr.housingservice.Entity.FacilityReport;
 import com.hr.housingservice.Entity.FacilityReportDetailDTO;
 import com.hr.housingservice.Entity.FacilityReportWithAuthor;
-import com.hr.housingservice.Repository.FacilityReportRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -15,24 +14,22 @@ import java.util.stream.Collectors;
 public class FacilityReportService {
 
     @Autowired
-    private FacilityReportRepository facilityReportRepository;
+    private FacilityReportDao facilityReportDao;
 
     public List<FacilityReport> findAll() {
-        return facilityReportRepository.findAll();
+        return facilityReportDao.findAll();
     }
 
     public FacilityReportWithAuthor findById(int id) {
-        FacilityReport facilityReport = facilityReportRepository.findById(id)
+        FacilityReport facilityReport = facilityReportDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("FacilityReport with id " + id + " not found."));
-        // api call to get author
+        // API calls to get author information
         String author = "TBD";
-        // api call to get author2
         String author2 = "TBD";
 
-
-        return FacilityReportWithAuthor.builder().id(facilityReport.getId())
+        return FacilityReportWithAuthor.builder()
+                .id(facilityReport.getId())
                 .facilityId(facilityReport.getFacility().getId())
-                .facilityId(facilityReport.getFacility().getId()) // assuming Facility has an getId() method
                 .employeeId(facilityReport.getEmployeeId())
                 .title(facilityReport.getTitle())
                 .description(facilityReport.getDescription())
@@ -56,14 +53,26 @@ public class FacilityReportService {
     }
 
     public FacilityReport addReport(FacilityReport facilityReport) {
-        return facilityReportRepository.save(facilityReport);
+        return facilityReportDao.save(facilityReport);
     }
 
     public FacilityReport updateReport(FacilityReport facilityReport) {
-        return facilityReportRepository.save(facilityReport);
+        return facilityReportDao.update(facilityReport);
     }
 
+    public void deleteReportById(int id) {
+        facilityReportDao.deleteById(id);
+    }
 
+    public List<FacilityReport> getReportsByFacilityId(int facilityId) {
+        return facilityReportDao.findByFacilityId(facilityId);
+    }
 
+    public boolean reportExists(int id) {
+        return facilityReportDao.existsById(id);
+    }
 
+    public void deleteAllReports() {
+        facilityReportDao.deleteAll();
+    }
 }
