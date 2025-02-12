@@ -10,7 +10,8 @@ const HomePage = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const response = await axios.get("http://localhost:8081/employees/profile");
+                // Set employee with ID 1 as default
+                const response = await axios.get("http://localhost:8081/employees/1");
                 setEmployee(response.data);
             } catch (error) {
                 console.error("Error fetching profile", error);
