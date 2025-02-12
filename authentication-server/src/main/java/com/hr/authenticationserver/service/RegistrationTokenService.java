@@ -18,8 +18,8 @@ public class RegistrationTokenService {
     private final UserRepository userRepository;
 
     /**
-     * Generate a registration token for the specified user, with a default validity period of 3 hours
-     * When generating tokens, HR needs to specify the email address of the target employee
+     * Generate a registration token for the specified user, with a default validity period of 3 hours.
+     * HR (via email_service) will send this token in an email.
      */
     public RegistrationToken createToken(Long userId, String targetEmail) {
         String token = UUID.randomUUID().toString();

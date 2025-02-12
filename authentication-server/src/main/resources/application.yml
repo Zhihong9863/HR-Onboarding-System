@@ -1,5 +1,9 @@
-
 aws:
+  cognito:
+    userPoolId: us-east-2_XG3MqNWlg
+    clientId: 1buhclshdmuvkctvhrv94snvpk
+    clientSecret: 1ncmvhtatk8phve0lpl5o8eev6knftgcq7vuusrc02jtem5oi8k1
+
   access-key: AKIAWX2IFI6XDUFJRNHY
   secret-key: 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
   region: us-east-2
@@ -41,6 +45,9 @@ spring:
           cognito:
             issuerUri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg
             user-name-attribute: username
+      resourceserver:
+        jwt:
+          issuer-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg
 
   config:
     import: optional:application-secrets.yml
