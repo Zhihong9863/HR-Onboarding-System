@@ -8,7 +8,7 @@ import java.util.Base64;
 @Service
 public class JwtService {
 
-    private static final String COGNITO_PUBLIC_KEY = "your-cognito-public-key";
+    private static final String COGNITO_PUBLIC_KEY = "your-cognito-public-key"; // Replace with the public key
 
     public Claims validateToken(String token) {
         return Jwts.parser()
