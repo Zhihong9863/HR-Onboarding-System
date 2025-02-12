@@ -17,8 +17,15 @@ public class AuthController {
     private final RegistrationTokenService registrationTokenService;
 
     /**
-     * Employee registration interface (only accessible through valid registration tokens)
-     * The request body JSON contains: username, email, password, confirmPassword, registrationToken
+     * Enable OAuth2 Resource Server support to validate JWT from Cognito
+     */
+    @PostMapping("/login")
+    public String login(@RequestParam String username, @RequestParam String password) {
+        return authService.login(username, password);
+    }
+
+    /**
+     * Employee registration interface (accessed only through valid registration tokens)
      */
     @PostMapping("/register")
     public User registerEmployee(@RequestBody EmployeeRegisterRequest request) {
@@ -34,7 +41,7 @@ public class AuthController {
     }
 
     /**
-     * Query user information based on username
+     * Query user information interface based on username
      */
     @GetMapping("/user/{username}")
     public User getUser(@PathVariable String username) {
@@ -42,8 +49,7 @@ public class AuthController {
     }
 
     /**
-     * Generate registration token interface (called by HR to generate tokens for new employees)
-     * Request parameters: userId (HR user ID), email (target employee email)
+     * Generate registration token interface (called by HR)
      */
     @PostMapping("/token/generate")
     public RegistrationToken generateToken(@RequestParam Long userId, @RequestParam String email) {

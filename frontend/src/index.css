@@ -1,9 +1,14 @@
+/* Ensure full height and width for proper layout */
+html, body, #root {
+    height: 100%;
+    width: 100%;
+}
+/* Background settings */
 body {
     background-image: url("./assets/background.png");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    height: 100vh;
     margin: 0;
     padding: 0;
     display: flex;
@@ -11,6 +16,8 @@ body {
     align-items: center;
     font-family: Arial, sans-serif;
 }
+
+/* Homepage background */
 .homepage-bg {
     background: linear-gradient(to right, rgba(236, 233, 230, 0.85), rgba(255, 255, 255, 0.2));
     backdrop-filter: blur(8px); /* Apply subtle blur effect */
@@ -46,3 +53,4 @@ body {
     text-align: center;
     color: #333;
 }
+
