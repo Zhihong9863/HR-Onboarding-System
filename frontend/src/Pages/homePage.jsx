@@ -1,4 +1,3 @@
-// src/pages/Home.js
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Container, Card, Spinner, Row, Col } from "react-bootstrap";
@@ -10,8 +9,7 @@ const HomePage = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                // Set employee with ID 1 as default
-                const response = await axios.get("http://localhost:8081/employees/1");
+                const response = await axios.get("http://localhost:8081/employees/profile");
                 setEmployee(response.data);
             } catch (error) {
                 console.error("Error fetching profile", error);
