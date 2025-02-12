@@ -16,6 +16,10 @@ public class AuthController {
     private final AuthService authService;
     private final RegistrationTokenService registrationTokenService;
 
+    @PostMapping("/login")
+    public String login(@RequestParam String username, @RequestParam String password) {
+        return authService.login(username, password);
+    }
     /**
      * Employee registration interface (only accessible through valid registration tokens)
      * The request body JSON contains: username, email, password, confirmPassword, registrationToken
