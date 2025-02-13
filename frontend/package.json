@@ -1,16 +1,25 @@
 {
-  "name": "frontend",
+  "name": "hr-onboarding-system",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zhihong9863/HR-Onboarding-System.git"
+  },
   "dependencies": {
+    "axios": "^1.7.9",
     "react": "^19.0.0",
+    "react-bootstrap": "^2.10.9",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.5"
   },
