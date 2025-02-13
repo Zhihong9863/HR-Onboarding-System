@@ -45,4 +45,18 @@ public class FacilityReportDetailService {
     public void deleteAllDetails() {
         facilityReportDetailDao.deleteAll();
     }
+
+    public FacilityReportDetail patchDetail(int id, FacilityReportDetail updatedFields) {
+        FacilityReportDetail existingDetail = facilityReportDetailDao.findById(id)
+                .orElseThrow(() -> new RuntimeException("FacilityReportDetail with id " + id + " not found."));
+
+        if (updatedFields.getComment() != null) {
+            existingDetail.setComment(updatedFields.getComment());
+        }
+        if (updatedFields.getLastModificationDate() != null) {
+            existingDetail.setLastModificationDate(updatedFields.getLastModificationDate());
+        }
+        // add more field here
+        return facilityReportDetailDao.update(existingDetail);
+    }
 }

@@ -29,4 +29,8 @@ public class EmployeeService {
     return employeeRepository.findRoommatesByHouseId(houseId);
   }
 
+  public Optional<Employee> getEmployeeByUserId(String userId) {
+    return employeeRepository.findByUserId(userId);
+  }
+
 }
