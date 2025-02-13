@@ -1,29 +1,23 @@
-
-import React from "react";
-import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
-//import NavigationBar from "./components/NavigationBar";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import HomePage from "./pages/homePage";
-import LoginPage from "./Pages/loginPage";
-import RegistrationPage from "./Pages/registrationPage";
-import Housing from "./Pages/Housing";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import RegistrationPage from "./pages/RegistrationPage";
 
-const App = () => {
+function App() {
     return (
         <Router>
-            <Navbar/>
-            <div style={{marginTop: "60px"}}>
+            <Navbar />
+            <div className="container mx-auto p-4">
                 <Routes>
-                    <Route path="/" element={<HomePage/>}/>
-                    <Route path="/home" element={<HomePage/>}/>
-                    <Route path="/housing" element={<Housing />} />
-                    <Route path="/login" element={<LoginPage/>}/>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegistrationPage />} />
-                    <Route path="*" element={<Navigate to="/home"/>}/>
+                    <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </div>
         </Router>
-);
-};
+    );
+}
 
 export default App;

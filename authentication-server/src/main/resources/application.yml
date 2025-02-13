@@ -56,4 +56,4 @@ aws:
 
 registration:
   link:
-    baseurl: http://localhost:8090/register
+    baseurl: http://localhost:5173/register

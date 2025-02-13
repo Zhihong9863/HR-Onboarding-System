@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Container, Card, Spinner, Row, Col } from "react-bootstrap";
 
 const HomePage = () => {
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
-    //k
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -24,33 +22,26 @@ const HomePage = () => {
 
     if (loading) {
         return (
-            <div className="loading-container">
-                <Spinner animation="border" variant="primary" />
-                <p>Loading employee data...</p>
+            <div className="flex items-center justify-center min-h-screen">
+                <p>Loading...</p>
             </div>
         );
     }
 
     return (
-        <div className="homepage-bg">
-            <Container className="d-flex justify-content-center align-items-center vh-100">
-                <Row>
-                    <Col>
-                        {employee ? (
-                            <Card className="text-center shadow-lg custom-card">
-                                <Card.Body>
-                                    <h2 className="mb-4">Welcome, {employee.preferredName}!</h2>
-                                    <p className="info-text"><strong>First Name:</strong> {employee.firstName}</p>
-                                    <p className="info-text"><strong>Last Name:</strong> {employee.lastName}</p>
-                                    <p className="info-text"><strong>Cell Phone:</strong> {employee.cellPhone}</p>
-                                </Card.Body>
-                            </Card>
-                        ) : (
-                             <h2 className="text-center text-danger">No Employee Data Found</h2>
-                         )}
-                    </Col>
-                </Row>
-            </Container>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+            <div className="w-full max-w-lg p-8 bg-white rounded-lg shadow-md">
+                {employee ? (
+                    <div className="text-center">
+                        <h1 className="text-3xl font-bold mb-4">Welcome, {employee.preferredName || employee.username}!</h1>
+                        <p className="text-gray-700">First Name: {employee.firstName}</p>
+                        <p className="text-gray-700">Last Name: {employee.lastName}</p>
+                        <p className="text-gray-700">Cell Phone: {employee.cellPhone}</p>
+                    </div>
+                ) : (
+                    <h2 className="text-center text-red-500">No Employee Data Found</h2>
+                )}
+            </div>
         </div>
     );
 };
