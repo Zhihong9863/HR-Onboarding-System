@@ -1,10 +1,12 @@
 package com.hr.employeeservice.service;
 
 import com.hr.employeeservice.domain.Employee;
+import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -22,4 +24,9 @@ public class EmployeeService {
   public Optional<Employee> getEmployeeById(String userId) {
     return employeeRepository.findByUserId(userId);
   }
+
+  public List<EmployeeNamePhoneDTO> getRoommates(String houseId){
+    return employeeRepository.findRoommatesByHouseId(houseId);
+  }
+
 }
