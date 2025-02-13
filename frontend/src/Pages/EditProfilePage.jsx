@@ -11,7 +11,7 @@ const EditProfilePage = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        axios.get("http://localhost:8081/employees/profile/1")
+        axios.get("http://localhost:8081/employees/profile/2")
             .then(response => {
                 setEmployee(response.data);
                 setUpdatedEmployee(response.data);

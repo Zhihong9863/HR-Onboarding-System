@@ -44,6 +44,13 @@ const ProfilePage = () => {
                                 <p><strong>Driver License:</strong> {employee.driverLicense ? "Yes" : "No"}</p>
                                 <p><strong>Driver License Expiration:</strong> {employee.driverLicenseExpiration}</p>
 
+
+                            </div>
+                        )}
+
+                        {/* Page 2 - Contact & Visa Status */}
+                        {currentPage === 2 && (
+                            <div className="profile-section">
                                 <h4>Address</h4>
                                 {employee.addresses && employee.addresses.length >= 6 ? (
                                     <>
@@ -54,12 +61,6 @@ const ProfilePage = () => {
                                         <p><strong>ZIP Code:</strong> {employee.addresses[5]}</p>
                                     </>
                                 ) : <p>No Address Available</p>}
-                            </div>
-                        )}
-
-                        {/* Page 2 - Contact & Visa Status */}
-                        {currentPage === 2 && (
-                            <div className="profile-section">
                                 <h4>Emergency Contact</h4>
                                 {employee.contacts && employee.contacts.length >= 8 ? (
                                     <>
@@ -73,6 +74,13 @@ const ProfilePage = () => {
                                     </>
                                 ) : <p>No Emergency Contact Available</p>}
 
+
+                            </div>
+                        )}
+
+                        {/* Page 3 - Employment & Documents */}
+                        {currentPage === 3 && (
+                            <div className="profile-section">
                                 <h4>Visa Status</h4>
                                 {employee.visaStatuses && employee.visaStatuses.length >= 6 ? (
                                     <>
@@ -83,12 +91,6 @@ const ProfilePage = () => {
                                         <p><strong>Last Modification Date:</strong> {employee.visaStatuses[5]}</p>
                                     </>
                                 ) : <p>No Visa Status Available</p>}
-                            </div>
-                        )}
-
-                        {/* Page 3 - Employment & Documents */}
-                        {currentPage === 3 && (
-                            <div className="profile-section">
                                 <h4>Employment</h4>
                                 <p><strong>Start Date:</strong> {employee.startDate}</p>
                                 <p><strong>End Date:</strong> {employee.endDate || "N/A"}</p>

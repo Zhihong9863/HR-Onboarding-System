@@ -1,15 +1,10 @@
 package com.hr.employeeservice.service;
 
-import com.hr.employeeservice.domain.Address;
-import com.hr.employeeservice.domain.Contact;
 import com.hr.employeeservice.domain.Employee;
-import com.hr.employeeservice.domain.PersonalDocument;
-import com.hr.employeeservice.domain.VisaStatus;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -75,54 +70,5 @@ public class EmployeeService {
   }
 
 
-
-  private Address mapAddress(List<String> addressArray) {
-    if (addressArray == null || addressArray.size() < 6) return null;
-    Address address = new Address();
-    address.setId(addressArray.get(0));
-    address.setAddressLine1(addressArray.get(1));
-    address.setAddressLine2(addressArray.get(2));
-    address.setCity(addressArray.get(3));
-    address.setState(addressArray.get(4));
-    address.setZip(addressArray.get(5));
-    return address;
-  }
-
-  private Contact mapContact(List<String> contactArray) {
-    if (contactArray == null || contactArray.size() < 8) return null;
-    Contact contact = new Contact();
-    contact.setId(contactArray.get(0));
-    contact.setFirstName(contactArray.get(1));
-    contact.setLastName(contactArray.get(2));
-    contact.setCellPhone(contactArray.get(3));
-    contact.setAlternatePhone(contactArray.get(4));
-    contact.setEmail(contactArray.get(5));
-    contact.setRelationship(contactArray.get(6));
-    contact.setType(contactArray.get(7));
-    return contact;
-  }
-
-  private VisaStatus mapVisaStatus(List<String> visaArray) {
-    if (visaArray == null || visaArray.size() < 6) return null;
-    VisaStatus visa = new VisaStatus();
-    visa.setId(visaArray.get(0));
-    visa.setVisaType(visaArray.get(1));
-    visa.setActiveFlag(Boolean.parseBoolean(visaArray.get(2)));
-    visa.setStartDate(visaArray.get(3));
-    visa.setEndDate(visaArray.get(4));
-    visa.setLastModificationDate(visaArray.get(5));
-    return visa;
-  }
-
-  private PersonalDocument mapPersonalDocument(List<String> docArray) {
-    if (docArray == null || docArray.size() < 5) return null;
-    PersonalDocument doc = new PersonalDocument();
-    doc.setId(docArray.get(0));
-    doc.setPath(docArray.get(1));
-    doc.setTitle(docArray.get(2));
-    doc.setComment(docArray.get(3));
-    doc.setCreateDate(docArray.get(4));
-    return doc;
-  }
 
 }
