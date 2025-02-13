@@ -8,6 +8,7 @@ function Navbar() {
                 <li><Link to="/housing" style={styles.link}>Housing</Link></li>
                 <li><Link to="/login" style={styles.link}>Login</Link></li>
                 <li><Link to="/register" style={styles.link}>Register</Link></li>
+                <li><Link to="/profile/1" style={styles.link}>Profile</Link></li>
             </ul>
         </nav>
     );

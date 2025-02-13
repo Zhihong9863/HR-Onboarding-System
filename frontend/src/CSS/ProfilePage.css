@@ -1,0 +1,46 @@
+/* Center the profile container */
+.profile-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* Profile card styling */
+.profile-card {
+    width: 35rem;
+    padding: 2rem;
+    text-align: center;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.15); /* Semi-transparent */
+    backdrop-filter: blur(10px); /* Glass effect */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Profile title */
+.profile-title {
+    font-size: 1.8rem;
+    font-weight: bold;
+    margin-bottom: 1rem;
+}
+
+/* Tabs customization */
+.profile-tabs .nav-link {
+    color: #fff;
+    font-weight: bold;
+}
+
+.profile-tabs .nav-link.active {
+    background-color: #007bff;
+    color: white;
+    border-radius: 5px;
+}
+
+/* Edit button styling */
+.profile-button {
+    margin-top: 1rem;
+    width: 50%;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border-radius: 8px;
+}
