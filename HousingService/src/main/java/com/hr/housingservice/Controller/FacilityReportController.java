@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/house/facilityreport")
+@RequestMapping("/houses/facilityreports")
 @Tag(name = "Facility Report Controller", description = "API for managing facility reports")
 public class FacilityReportController {
 

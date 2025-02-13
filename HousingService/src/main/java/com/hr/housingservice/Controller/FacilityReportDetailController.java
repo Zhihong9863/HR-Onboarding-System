@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/house/facility-report-details")
+@RequestMapping("/houses/facility-report-details")
 @Tag(name = "Facility Report Detail Controller", description = "API for managing facility report details")
 public class FacilityReportDetailController {
 
@@ -77,5 +77,15 @@ public class FacilityReportDetailController {
     public ResponseEntity<Void> deleteAllDetails() {
         facilityReportDetailService.deleteAllDetails();
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    @PatchMapping
+    @Operation(summary = "partical Update a facility report detail by ID")
+    public ResponseEntity<FacilityReportDetail> partialUpdateDetail(@RequestBody FacilityReportDetail detail) {
+        if (!facilityReportDetailService.detailExists(detail.getId())) {
+            throw new RuntimeException("FacilityReportDetail with id " + detail.getId() + " not found.");
+        }
+        facilityReportDetailService.patchDetail(detail.getId(),detail);
+        return new ResponseEntity<>(detail, HttpStatus.OK);
     }
 }

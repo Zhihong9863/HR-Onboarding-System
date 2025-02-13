@@ -60,6 +60,7 @@ public class EmployeeController {
         return ResponseEntity.ok("Logout successful.");
     }
 
+
     @Operation(summary = "Get employee by userId", description = "Fetches an employee based on the provided userId.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Employee found"),
@@ -87,5 +88,15 @@ public class EmployeeController {
             return ResponseEntity.status(404).body("Roommate not found");
         }
         return ResponseEntity.ok(roommates);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getEmployee(@PathVariable String id) {
+        Optional<Employee> employee = employeeService.getEmployeeByUserId(id);
+        if (employee.isPresent()) {
+            return ResponseEntity.ok(employee.get());
+        } else {
+            return ResponseEntity.status(404).body("Employee not found");
+        }
     }
 }
