@@ -1,0 +1,23 @@
+import requests
+import jwt
+from jwt.algorithms import RSAAlgorithm
+
+USER_POOL_ID = "us-east-2_XG3MqNWlg"
+AWS_REGION = "us-east-2"
+
+JWKS_URL = f"https://cognito-idp.{AWS_REGION}.amazonaws.com/{USER_POOL_ID}/.well-known/jwks.json"
+
+response = requests.get(JWKS_URL)
+jwks = response.json()["keys"]
+
+token = "eyJraWQiOiJWT0dlaGx2bFZqSU51dUx0dVpsNmZPNWo5UDVPSnlvcjk1RFE2XC9JRU9wRT0iLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiI2MTZiMTU3MC1mMDcxLTcwNDEtMmZlNi0zOTYzYjM2N2Y3NWEiLCJjb2duaXRvOmdyb3VwcyI6WyJlbXBsb3llZSJdLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiaXNzIjoiaHR0cHM6XC9cL2NvZ25pdG8taWRwLnVzLWVhc3QtMi5hbWF6b25hd3MuY29tXC91cy1lYXN0LTJfWEczTXFOV2xnIiwiY29nbml0bzp1c2VybmFtZSI6InppcnVpIiwib3JpZ2luX2p0aSI6ImZmMjQ4OGU4LTNmNDQtNDIwYi1hODlhLTY1ZTIyYmZjMjVkOCIsImF1ZCI6IjFidWhjbHNoZG11dmtjdHZocnY5NHNudnBrIiwiZXZlbnRfaWQiOiIzODc0MTlhYy0zZGYwLTQzOWMtYTdjZC1iNzU2OGVhZmUxMDIiLCJ0b2tlbl91c2UiOiJpZCIsImF1dGhfdGltZSI6MTczOTUwNTcyMCwiZXhwIjoxNzM5NTA5MzIwLCJpYXQiOjE3Mzk1MDU3MjAsImp0aSI6ImU0NGM5NTQ3LWRlMTYtNDJhZC1iOGZjLWUyOTg4YzYwMzIxYiIsImVtYWlsIjoiaHVhbmd6aXJ1aTcxNUBnbWFpbC5jb20ifQ.wNqFGN58eDFxgAQChZOXsHrfyexxfnR-nj_kN5FvaVt2vNBKS6AvGX81LcLFObZNi40sIHgZbnNdO-GdR3IAZNebr7k57tHDh5aSN9WqcwvtN1kw8oAmIBi9JKxWjgo2UPPBhD1cKasu5Hi2Hw9BPOp_MakmIUgnDg-mzvcq4_Cs5j7UNrcBN9SRm-iDNeywncMfOxNCrV4hH2Iu7Uu6V-45QGnCKKYuV-8Vx4zSi1L-s6jdrmuLM0Pe-IsGomYGpSGTEl6rwGLA1jh1vCbHpVlFXxgvsM1VlSYBkWbWGwdDEQGY7wkPC61lmdjcdimJUtMUNZ5elHkFumYvqnc5Sw"
+
+header = jwt.get_unverified_header(token)
+kid = header["kid"]
+
+public_key = next(key for key in jwks if key["kid"] == kid)
+
+rsa_key = RSAAlgorithm.from_jwk(public_key)
+
+decoded_token = jwt.decode(token, rsa_key, algorithms=["RS256"], audience="your_client_id")
+print(decoded_token)

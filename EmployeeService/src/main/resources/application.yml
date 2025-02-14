@@ -22,7 +22,10 @@ cloud:
     region:
       static: us-east-2
     s3:
-      bucket: arn:aws:s3:::hr-onboarding-files
+#      bucket: arn:aws:s3:::hr-onboarding-files
+      bucket: hr-onboarding-files
+    cognito:
+      jwksUrl: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg/.well-known/jwks.json
 # Future additions: database configuration, logs, message queues, etc
 
 logging:

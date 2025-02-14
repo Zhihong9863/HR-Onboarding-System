@@ -11,7 +11,6 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 
 @Service
 public class S3Service {
@@ -34,8 +33,8 @@ public class S3Service {
                     .bucket(bucketName)
                     .key(key)
                     .build(),
-            RequestBody.fromBytes(file.getBytes())); // ✅ Use RequestBody.fromBytes instead of ByteBuffer
-
+            RequestBody.fromBytes(file.getBytes()));
+    // Return a publicly accessible URL, ensuring that the bucket name is only the actual bucket name (e.g. "hr on boarding files"), not in ARN format
     return "https://" + bucketName + ".s3.amazonaws.com/" + key;
   }
 }

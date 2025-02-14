@@ -80,7 +80,6 @@ public class Employee {
   private List<String> personalDocuments;
 
 
-
   private String profilePictureUrl;
 
 
