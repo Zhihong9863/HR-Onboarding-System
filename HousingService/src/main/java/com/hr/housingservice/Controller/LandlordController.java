@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/house/landlord")
+@RequestMapping("/houses/landlord")
 @Tag(name = "landlord Controller", description = "API for managing landlord")
 public class LandlordController {
 

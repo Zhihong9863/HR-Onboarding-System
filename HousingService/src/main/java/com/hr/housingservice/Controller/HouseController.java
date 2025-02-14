@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@RequestMapping("/house")
+@RequestMapping("/houses")
 @Tag(name = "house Controller", description = "API for managing house")
 public class HouseController {
     @Autowired

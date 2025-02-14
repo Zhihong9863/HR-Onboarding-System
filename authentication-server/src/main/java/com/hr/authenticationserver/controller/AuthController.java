@@ -3,6 +3,7 @@ package com.hr.authenticationserver.controller;
 import com.hr.authenticationserver.domain.RegistrationToken;
 import com.hr.authenticationserver.domain.User;
 import com.hr.authenticationserver.dto.EmployeeRegisterRequest;
+import com.hr.authenticationserver.dto.LoginRequest;
 import com.hr.authenticationserver.service.AuthService;
 import com.hr.authenticationserver.service.RegistrationTokenService;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
+@CrossOrigin(origins = "http://localhost:5173")
 public class AuthController {
 
     private final AuthService authService;
@@ -20,8 +22,8 @@ public class AuthController {
      * Enable OAuth2 Resource Server support to validate JWT from Cognito
      */
     @PostMapping("/login")
-    public String login(@RequestParam String username, @RequestParam String password) {
-        return authService.login(username, password);
+    public String login(@RequestBody LoginRequest loginRequest) {
+        return authService.login(loginRequest.getUsername(), loginRequest.getPassword());
     }
 
     /**

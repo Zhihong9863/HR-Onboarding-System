@@ -94,9 +94,24 @@ public class AuthService {
                 )
                 .messageAction("SUPPRESS")
                 .build();
+        cognitoClient.adminCreateUser(createUserRequest);
 
-        AdminCreateUserResponse response = cognitoClient.adminCreateUser(createUserRequest);
 
+        AdminSetUserPasswordRequest setUserPasswordRequest = AdminSetUserPasswordRequest.builder()
+                .userPoolId(userPoolId)
+                .username(username)
+                .password(password)
+                .permanent(true)
+                .build();
+
+        cognitoClient.adminSetUserPassword(setUserPasswordRequest);
+
+        AdminAddUserToGroupRequest addUserToGroupRequest = AdminAddUserToGroupRequest.builder()
+                .userPoolId(userPoolId)
+                .username(username)
+                .groupName("employee")
+                .build();
+        cognitoClient.adminAddUserToGroup(addUserToGroupRequest);
         //TODO record logs or perform subsequent processing here
     }
 

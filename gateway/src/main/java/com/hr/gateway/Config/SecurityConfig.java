@@ -15,9 +15,11 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.disable())  // Disable CSRF for Gateway
                 .authorizeExchange(auth -> auth
-                        .pathMatchers("/house/**").permitAll()  // Allow unauthenticated access
+                        .pathMatchers("/houses/**").permitAll()  // Allow unauthenticated access
+                        .pathMatchers("/employees/**").permitAll()
                         .anyExchange().authenticated()
                 )
+                .cors(cors -> cors.disable())
                 .build();
     }
 }

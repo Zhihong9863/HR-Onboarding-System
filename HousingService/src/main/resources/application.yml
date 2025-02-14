@@ -8,6 +8,13 @@ spring:
     username: admin
     password: databasepassword
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 10
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      keepalive-time: 60000
+      connection-timeout: 30000
 
 
   jpa:
@@ -32,4 +39,7 @@ springdoc:
   api-docs:
     enabled: true
   paths-to-match:
+
+
+
 

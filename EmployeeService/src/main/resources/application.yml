@@ -25,3 +25,8 @@ cloud:
       bucket: arn:aws:s3:::hr-onboarding-files
 # Future additions: database configuration, logs, message queues, etc
 
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.web.servlet: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG

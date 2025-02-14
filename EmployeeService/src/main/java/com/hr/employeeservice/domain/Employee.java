@@ -1,5 +1,6 @@
 package com.hr.employeeservice.domain;
 
+import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
@@ -7,12 +8,8 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDate;
 import java.util.List;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+
+
 
 @Data
 @NoArgsConstructor
@@ -23,12 +20,12 @@ import lombok.Setter;
 @Document(collection = "employees")
 public class Employee {
 
-  // Getters and Setters
   @Id
   private String id;
 
   @Field("UserID")
   private String userId;
+
   @Field("FirstName")
   private String firstName;
   @Field("LastName")
