@@ -138,7 +138,7 @@ const EditProfilePage = () => {
                         {/* Employment */}
                         <h3 className="text-lg font-semibold">Employment</h3>
                         <div className="grid grid-cols-2 gap-4">
-                            {["startDate", "endDate", "houseID"].map((field, index) => (
+                            {["startDate", "endDate", "houseId"].map((field, index) => (
                                 <div key={index} className="flex flex-col">
                                     <label className="text-gray-700 font-medium">{field.replace(/([A-Z])/g, ' $1').trim()}</label>
                                     <input
