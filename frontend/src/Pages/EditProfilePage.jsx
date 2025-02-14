@@ -6,6 +6,7 @@ const EditProfilePage = () => {
     const [employee, setEmployee] = useState(null);
     const [updatedEmployee, setUpdatedEmployee] = useState({});
     const [showModal, setShowModal] = useState(false);
+    const [selectedFile, setSelectedFile] = useState(null);
     const navigate = useNavigate();
 
     const addressLabels = ["Building/Apt #", "Street Name", "City", "State", "Zip"];
@@ -50,6 +51,61 @@ const EditProfilePage = () => {
         navigate("/profile");
     };
 
+    // Handle file selection
+    const handleFileChange = (e) => {
+        setSelectedFile(e.target.files[0]);
+    };
+
+    // Handle file upload
+    const handleFileUpload = async () => {
+        if (!selectedFile) {
+            alert("Please select a file first.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        try {
+            // Upload file to the server
+            const response = await axios.post(`http://localhost:8081/employees/upload/2`, formData, {
+                headers: { "Content-Type": "multipart/form-data" }
+            });
+
+            alert("File uploaded successfully!");
+
+            // Fetch the latest employee data
+            const updatedProfile = await axios.get("http://localhost:8081/employees/profile/2");
+
+            // Update state with new data
+            setEmployee(updatedProfile.data);
+            setUpdatedEmployee(updatedProfile.data);
+
+            // Clear file input
+            setSelectedFile(null);
+        } catch (error) {
+            console.error("Error uploading file:", error);
+        }
+    };
+
+
+    // Handle file download
+    const handleDownload = async (documentPath) => {
+        try {
+            const response = await axios.get(`http://localhost:8081/documents/${documentPath}/download`, { responseType: "blob" });
+
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement("a");
+            link.href = url;
+            link.setAttribute("download", documentPath.split("/").pop()); // Extract file name
+            document.body.appendChild(link);
+            link.click();
+            link.parentNode.removeChild(link);
+        } catch (error) {
+            console.error("Error downloading file:", error);
+        }
+    };
+
     return (
         <div className="flex items-center justify-center min-h-screen bg-gray-100">
             <div className="w-full max-w-2xl p-6 bg-white rounded-lg shadow-md">
@@ -75,83 +131,33 @@ const EditProfilePage = () => {
                             ))}
                         </div>
 
-                        {/* Address */}
-                        <h3 className="text-lg font-semibold">Address</h3>
-                        {updatedEmployee.addresses && updatedEmployee.addresses.slice(1).map((item, index) => (
-                            <div key={index} className="flex flex-col">
-                                <label className="text-gray-700 font-medium">{addressLabels[index]}</label>
-                                <input
-                                    type="text"
-                                    value={item || ''}
-                                    onChange={(e) => handleListChange(index, "addresses", e.target.value)}
-                                    placeholder={`Enter ${addressLabels[index]}`}
-                                    className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        ))}
+                        {/* File Upload Section */}
+                        <h3 className="text-lg font-semibold">Upload Documents</h3>
+                        <input type="file" onChange={handleFileChange} className="block w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        <button type="button" onClick={handleFileUpload} className="mt-2 px-4 py-2 text-white bg-green-500 rounded hover:bg-green-600">
+                            Upload File
+                        </button>
 
-                        {/* Emergency Contact */}
-                        <h3 className="text-lg font-semibold">Emergency Contact</h3>
-                        {updatedEmployee.contacts && updatedEmployee.contacts.slice(1).map((item, index) => (
-                            <div key={index} className="flex flex-col">
-                                <label className="text-gray-700 font-medium">{contactLabels[index]}</label>
-                                <input
-                                    type="text"
-                                    value={item || ''}
-                                    onChange={(e) => handleListChange(index, "contacts", e.target.value)}
-                                    placeholder={`Enter ${contactLabels[index]}`}
-                                    className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        ))}
-
-                        {/* Visa Status */}
-                        <h3 className="text-lg font-semibold">Visa Status</h3>
-                        {updatedEmployee.visaStatuses && updatedEmployee.visaStatuses.slice(1).map((item, index) => (
-                            <div key={index} className="flex flex-col">
-                                <label className="text-gray-700 font-medium">{visaStatusLabels[index]}</label>
-                                <input
-                                    type="text"
-                                    value={item || ''}
-                                    onChange={(e) => handleListChange(index, "visaStatuses", e.target.value)}
-                                    placeholder={`Enter ${visaStatusLabels[index]}`}
-                                    className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        ))}
-
-                        {/* Personal Documents */}
-                        <h3 className="text-lg font-semibold">Personal Documents</h3>
-                        {updatedEmployee.personalDocuments && updatedEmployee.personalDocuments.slice(1).map((item, index) => (
-                            <div key={index} className="flex flex-col">
-                                <label className="text-gray-700 font-medium">{personalDocumentLabels[index]}</label>
-                                <input
-                                    type="text"
-                                    value={item || ''}
-                                    onChange={(e) => handleListChange(index, "personalDocuments", e.target.value)}
-                                    placeholder={`Enter ${personalDocumentLabels[index]}`}
-                                    className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        ))}
-
-                        {/* Employment */}
-                        <h3 className="text-lg font-semibold">Employment</h3>
-                        <div className="grid grid-cols-2 gap-4">
-                            {["startDate", "endDate", "houseId"].map((field, index) => (
-                                <div key={index} className="flex flex-col">
-                                    <label className="text-gray-700 font-medium">{field.replace(/([A-Z])/g, ' $1').trim()}</label>
-                                    <input
-                                        type="text"
-                                        name={field}
-                                        value={updatedEmployee[field] || ''}
-                                        onChange={handleChange}
-                                        placeholder={`Enter ${field.replace(/([A-Z])/g, ' $1').trim()}`}
-                                        className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            ))}
-                        </div>
+                        {/* Display Uploaded Documents */}
+                        <h3 className="text-lg font-semibold">Uploaded Documents</h3>
+                        {updatedEmployee.personalDocuments && updatedEmployee.personalDocuments.length > 0 ? (
+                            <ul className="list-disc list-inside">
+                                {updatedEmployee.personalDocuments.map((doc, index) => (
+                                    <li key={index} className="flex justify-between">
+                                        <span>{doc.split("/").pop()}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDownload(doc)}
+                                            className="text-blue-500 hover:underline"
+                                        >
+                                            Download
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                             <p>No documents uploaded.</p>
+                         )}
 
                         {/* Buttons */}
                         <div className="flex justify-between mt-4">
@@ -162,6 +168,7 @@ const EditProfilePage = () => {
                 ) : (
                      <p className="text-center">Loading...</p>
                  )}
+
                 {/* Confirmation Modal */}
                 {showModal && (
                     <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50">

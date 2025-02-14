@@ -6,6 +6,7 @@ import com.hr.employeeservice.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -80,6 +81,26 @@ public class EmployeeService {
 
   public Optional<Employee> getEmployeeByUserId(String userId) {
     return employeeRepository.findByUserId(userId);
+  }
+
+  public void addDocumentToEmployee(String userId, String fileUrl) {
+    Optional<Employee> existingEmployeeOpt = employeeRepository.findByUserId(userId);
+
+    if (existingEmployeeOpt.isPresent()) {
+      Employee employee = existingEmployeeOpt.get();
+
+      // Ensure personalDocuments list is initialized
+      if (employee.getPersonalDocuments() == null) {
+        employee.setPersonalDocuments(new ArrayList<>());
+      }
+
+      // Add the file URL to the employee's documents list
+      employee.getPersonalDocuments().add(fileUrl);
+
+      employeeRepository.save(employee);
+    } else {
+      throw new RuntimeException("Employee not found with userId: " + userId);
+    }
   }
 
 

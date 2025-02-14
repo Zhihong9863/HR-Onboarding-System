@@ -14,7 +14,10 @@ import com.hr.employeeservice.service.EmployeeService;
 import com.hr.employeeservice.service.S3Service;
 import org.springframework.web.multipart.MultipartFile;
 
+
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -136,5 +139,30 @@ public class EmployeeController {
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Error uploading file: " + e.getMessage());
         }
+    }
+
+
+    // ✅ NEW ENDPOINT: Upload Employee Document
+    @Operation(summary = "Upload a document", description = "Allows employees to upload documents like driver's license.")
+    @PostMapping("/upload/{userId}")
+    public ResponseEntity<?> uploadFile(@PathVariable String userId, @RequestParam("file") MultipartFile file) {
+        try {
+            String fileUrl = s3Service.uploadFile("users/" + userId + "/" + file.getOriginalFilename(), file);
+            employeeService.addDocumentToEmployee(userId, fileUrl);
+
+            return ResponseEntity.ok(Map.of("message", "File uploaded successfully", "fileUrl", fileUrl));
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError().body("File upload failed: " + e.getMessage());
+        }
+    }
+
+    // ✅ NEW ENDPOINT: Download Employee Document
+    @Operation(summary = "Download a document", description = "Generates a secure download link for an employee's document.")
+    @GetMapping("/download/{userId}/{fileName}")
+    public ResponseEntity<?> getDownloadUrl(@PathVariable String userId, @PathVariable String fileName) {
+        String fileKey = "users/" + userId + "/" + fileName;
+        String downloadUrl = s3Service.generateDownloadUrl(fileKey);
+
+        return ResponseEntity.ok(Map.of("downloadUrl", downloadUrl));
     }
 }

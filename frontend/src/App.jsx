@@ -22,7 +22,7 @@ function App() {
                     <Route path="/login" element={<LoginPage/>}/>
                     <Route path="/register" element={<RegistrationPage />} />
                     <Route path="/profile/1" element={<ProfilePage />} />
-                    <Route path="/edit-profile" element={<EditProfilePage />} />
+                    <Route path="/profile/2" element={<EditProfilePage />} />
                     <Route path="*" element={<Navigate to="/home"/>}/>
                 </Routes>
             </div>

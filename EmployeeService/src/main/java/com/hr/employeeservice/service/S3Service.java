@@ -8,10 +8,14 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.*;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+
+import java.net.URL;
+import java.time.Instant;
+import java.util.Date;
 
 @Service
 public class S3Service {
@@ -29,13 +33,27 @@ public class S3Service {
             .build();
   }
 
-  public String uploadFile(String key, MultipartFile file) throws IOException {
-    s3.putObject(PutObjectRequest.builder()
+  public String uploadFile(String userId, MultipartFile file) throws IOException {
+    String key = "users/" + userId + "/" + file.getOriginalFilename(); // Store by user ID
+
+    s3.putObject(
+            PutObjectRequest.builder()
                     .bucket(bucketName)
                     .key(key)
+                    .acl("private") // Keep file private
                     .build(),
-            RequestBody.fromBytes(file.getBytes())); // ✅ Use RequestBody.fromBytes instead of ByteBuffer
+            software.amazon.awssdk.core.sync.RequestBody.fromBytes(file.getBytes()));
 
     return "https://" + bucketName + ".s3.amazonaws.com/" + key;
+  }
+
+  // ✅ Generate Download Link
+  public String generateDownloadUrl(String fileKey) {
+    GetUrlRequest request = GetUrlRequest.builder()
+            .bucket(bucketName)
+            .key(fileKey)
+            .build();
+    URL url = s3.utilities().getUrl(request);
+    return url.toString();
   }
 }
