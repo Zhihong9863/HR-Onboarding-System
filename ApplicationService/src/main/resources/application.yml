@@ -4,10 +4,17 @@ spring:
   application:
     name: ApplicationService
   datasource:
-    url: jdbc:mysql://database-1.cdws4mqwy8oi.us-east-2.rds.amazonaws.com?useSSL=false&serverTimezone=UTC
+    url: jdbc:mysql://database-1.cdws4mqwy8oi.us-east-2.rds.amazonaws.com/hr_onboarding?useSSL=false&serverTimezone=UTC
     username: admin
     password: databasepassword
     driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
 
 eureka:
   client:
@@ -15,3 +22,9 @@ eureka:
       defaultZone: http://localhost:8761/eureka
     register-with-eureka: true
     fetch-registry: true
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.web.servlet: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG

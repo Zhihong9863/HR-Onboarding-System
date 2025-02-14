@@ -17,11 +17,17 @@ spring:
           uri: lb://EmployeeService
           predicates:
             - Path=/employees/**
-
+            -
         - id: housing-route
           uri: lb://HousingService
           predicates:
             - Path=/houses/**
+            -
+        - id: application-route
+          uri: lb://ApplicationService
+          predicates:
+            - Path=/applications/**
+
       # Future additions: other gateway to other modules
 
 eureka:
