@@ -1,14 +1,12 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
-
-
 import HomePage from "./pages/HomePage";
-import LoginPage from "./Pages/loginPage";
-import RegistrationPage from "./Pages/registrationPage";
-import Housing from "./Pages/Housing";
-import ProfilePage from "./Pages/ProfilePage.jsx";
-import EditProfilePage from "./Pages/EditProfilePage.jsx";
-
+import LoginPage from "./pages/LoginPage";
+import RegistrationPage from "./pages/RegistrationPage";
+import OnboardingApplication from "./pages/OnboardingApplication";
+import OnboardingDocumentation from "./pages/OnboardingDocumentation";
+import ProfilePage from "./pages/ProfilePage";
+import EditProfilePage from "./pages/EditProfilePage";
 
 function App() {
     return (
@@ -16,14 +14,14 @@ function App() {
             <Navbar />
             <div className="container mx-auto p-4">
                 <Routes>
-                    <Route path="/" element={<HomePage/>}/>
-                    <Route path="/home" element={<HomePage/>}/>
-                    <Route path="/housing" element={<Housing />} />
-                    <Route path="/login" element={<LoginPage/>}/>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegistrationPage />} />
-                    <Route path="/profile/1" element={<ProfilePage />} />
+                    <Route path="/onboarding" element={<OnboardingApplication />} />
+                    <Route path="/onboarding/documents" element={<OnboardingDocumentation />} />
+                    <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/edit-profile" element={<EditProfilePage />} />
-                    <Route path="*" element={<Navigate to="/home"/>}/>
+                    <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </div>
         </Router>
