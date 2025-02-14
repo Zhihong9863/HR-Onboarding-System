@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Container, Button, Card, Spinner } from "react-bootstrap";
-import '../CSS/ProfilePage.css'; // Import CSS file
+import { useNavigate } from "react-router-dom";
 
 const ProfilePage = () => {
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [currentPage, setCurrentPage] = useState(1); // Page state
+    const [currentPage, setCurrentPage] = useState(1);
+    const navigate = useNavigate();
 
     useEffect(() => {
         axios.get("http://localhost:8081/employees/profile/2")
@@ -15,23 +15,23 @@ const ProfilePage = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    const totalPages = 3; // Define the number of pages
+    const totalPages = 3; // Define the total number of pages
 
     return (
-        <Container className="profile-container">
-            <Card className="profile-card">
-                <h2 className="profile-title">Employee Profile</h2>
+        <div className="flex items-center justify-center min-h-screen bg-gray-100">
+            <div className="w-full max-w-2xl p-6 bg-white rounded-lg shadow-md">
+                <h2 className="text-2xl font-bold text-center mb-4">Employee Profile</h2>
 
                 {loading ? (
-                    <Spinner animation="border" role="status">
-                        <span className="visually-hidden">Loading...</span>
-                    </Spinner>
+                    <div className="flex justify-center">
+                        <div className="loader ease-linear rounded-full border-4 border-t-4 border-gray-300 h-10 w-10 animate-spin"></div>
+                    </div>
                 ) : employee ? (
                     <>
-                        {/* Page 1 - Personal Info & Address */}
+                        {/* Page 1 - Personal Info */}
                         {currentPage === 1 && (
-                            <div className="profile-section">
-                                <h4>Personal Info</h4>
+                            <div className="space-y-3">
+                                <h3 className="text-lg font-semibold">Personal Info</h3>
                                 <p><strong>First Name:</strong> {employee.firstName}</p>
                                 <p><strong>Last Name:</strong> {employee.lastName}</p>
                                 <p><strong>Preferred Name:</strong> {employee.preferredName}</p>
@@ -43,15 +43,13 @@ const ProfilePage = () => {
                                 <p><strong>Gender:</strong> {employee.gender}</p>
                                 <p><strong>Driver License:</strong> {employee.driverLicense ? "Yes" : "No"}</p>
                                 <p><strong>Driver License Expiration:</strong> {employee.driverLicenseExpiration}</p>
-
-
                             </div>
                         )}
 
-                        {/* Page 2 - Contact & Visa Status */}
+                        {/* Page 2 - Address & Emergency Contact */}
                         {currentPage === 2 && (
-                            <div className="profile-section">
-                                <h4>Address</h4>
+                            <div className="space-y-3">
+                                <h3 className="text-lg font-semibold">Address</h3>
                                 {employee.addresses && employee.addresses.length >= 6 ? (
                                     <>
                                         <p><strong>Building/Apt #:</strong> {employee.addresses[1]}</p>
@@ -61,7 +59,8 @@ const ProfilePage = () => {
                                         <p><strong>ZIP Code:</strong> {employee.addresses[5]}</p>
                                     </>
                                 ) : <p>No Address Available</p>}
-                                <h4>Emergency Contact</h4>
+
+                                <h3 className="text-lg font-semibold">Emergency Contact</h3>
                                 {employee.contacts && employee.contacts.length >= 8 ? (
                                     <>
                                         <p><strong>First Name:</strong> {employee.contacts[1]}</p>
@@ -73,15 +72,13 @@ const ProfilePage = () => {
                                         <p><strong>Type:</strong> {employee.contacts[7]}</p>
                                     </>
                                 ) : <p>No Emergency Contact Available</p>}
-
-
                             </div>
                         )}
 
                         {/* Page 3 - Employment & Documents */}
                         {currentPage === 3 && (
-                            <div className="profile-section">
-                                <h4>Visa Status</h4>
+                            <div className="space-y-3">
+                                <h3 className="text-lg font-semibold">Visa Status</h3>
                                 {employee.visaStatuses && employee.visaStatuses.length >= 6 ? (
                                     <>
                                         <p><strong>Visa Type:</strong> {employee.visaStatuses[1]}</p>
@@ -91,12 +88,13 @@ const ProfilePage = () => {
                                         <p><strong>Last Modification Date:</strong> {employee.visaStatuses[5]}</p>
                                     </>
                                 ) : <p>No Visa Status Available</p>}
-                                <h4>Employment</h4>
+
+                                <h3 className="text-lg font-semibold">Employment</h3>
                                 <p><strong>Start Date:</strong> {employee.startDate}</p>
                                 <p><strong>End Date:</strong> {employee.endDate || "N/A"}</p>
                                 <p><strong>House ID:</strong> {employee.houseID}</p>
 
-                                <h4>Personal Documents</h4>
+                                <h3 className="text-lg font-semibold">Personal Documents</h3>
                                 {employee.personalDocuments && employee.personalDocuments.length >= 5 ? (
                                     <>
                                         <p><strong>Title:</strong> {employee.personalDocuments[2]}</p>
@@ -104,7 +102,8 @@ const ProfilePage = () => {
                                         <p><strong>Created Date:</strong> {employee.personalDocuments[4]}</p>
                                         <p>
                                             <strong>Download:</strong>
-                                            <a href={employee.personalDocuments[1]} target="_blank" rel="noopener noreferrer">
+                                            <a href={employee.personalDocuments[1]} target="_blank" rel="noopener noreferrer"
+                                               className="text-blue-600 underline hover:text-blue-800">
                                                 Click here
                                             </a>
                                         </p>
@@ -114,25 +113,38 @@ const ProfilePage = () => {
                         )}
 
                         {/* Pagination Buttons */}
-                        <div className="pagination-buttons">
+                        <div className="flex justify-between mt-4">
                             {currentPage > 1 && (
-                                <Button variant="secondary" onClick={() => setCurrentPage(currentPage - 1)}>Previous</Button>
+                                <button
+                                    className="px-4 py-2 text-white bg-gray-500 rounded hover:bg-gray-600"
+                                    onClick={() => setCurrentPage(currentPage - 1)}
+                                >
+                                    Previous
+                                </button>
                             )}
                             {currentPage < totalPages && (
-                                <Button variant="primary" onClick={() => setCurrentPage(currentPage + 1)}>Next</Button>
+                                <button
+                                    className="px-4 py-2 text-white bg-blue-500 rounded hover:bg-blue-600"
+                                    onClick={() => setCurrentPage(currentPage + 1)}
+                                >
+                                    Next
+                                </button>
                             )}
                         </div>
 
                         {/* Edit Profile Button */}
-                        <Button variant="primary" href="/edit-profile" className="profile-button">
+                        <button
+                            className="w-full mt-4 px-4 py-2 text-white bg-green-500 rounded hover:bg-green-600"
+                            onClick={() => navigate("/edit-profile")}
+                        >
                             Edit Profile
-                        </Button>
+                        </button>
                     </>
                 ) : (
-                        <p>No Employee Data Found</p>
+                        <p className="text-center">No Employee Data Found</p>
                     )}
-            </Card>
-        </Container>
+            </div>
+        </div>
     );
 };
 
