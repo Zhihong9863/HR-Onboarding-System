@@ -147,7 +147,10 @@ public class EmployeeController {
     @PostMapping("/upload/{userId}")
     public ResponseEntity<?> uploadFile(@PathVariable String userId, @RequestParam("file") MultipartFile file) {
         try {
-            String fileUrl = s3Service.uploadFile("users/" + userId + "/" + file.getOriginalFilename(), file);
+            // Only pass the file name, let S3Service handle the full key
+            String fileUrl = s3Service.uploadFile(userId, file);
+
+            // Store file URL in employee profile
             employeeService.addDocumentToEmployee(userId, fileUrl);
 
             return ResponseEntity.ok(Map.of("message", "File uploaded successfully", "fileUrl", fileUrl));
@@ -156,13 +159,28 @@ public class EmployeeController {
         }
     }
 
+
     // ✅ NEW ENDPOINT: Download Employee Document
     @Operation(summary = "Download a document", description = "Generates a secure download link for an employee's document.")
-    @GetMapping("/download/{userId}/{fileName}")
-    public ResponseEntity<?> getDownloadUrl(@PathVariable String userId, @PathVariable String fileName) {
-        String fileKey = "users/" + userId + "/" + fileName;
-        String downloadUrl = s3Service.generateDownloadUrl(fileKey);
+    @GetMapping("/download/{userId}")
+    public ResponseEntity<?> getDownloadUrl(@PathVariable String userId, @RequestParam("filePath") String filePath) {
+        try {
+            // Ensure proper file path format
+            System.out.println("this is filepath: "+ filePath);
+            String fileKey = "users/" + userId + "/" + filePath;
+            System.out.println("this is fileKey: "+ fileKey);
 
-        return ResponseEntity.ok(Map.of("downloadUrl", downloadUrl));
+
+            // Generate pre-signed S3 download URL
+            System.out.println("check: before");
+            String downloadUrl = s3Service.generateDownloadUrl(fileKey);
+            System.out.println("this is downloadUrl: "+ downloadUrl);
+            System.out.println("check: after");
+
+
+            return ResponseEntity.ok(Map.of("downloadUrl", downloadUrl));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error generating download link: " + e.getMessage());
+        }
     }
 }

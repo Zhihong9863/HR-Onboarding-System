@@ -5,8 +5,8 @@ import { useNavigate } from "react-router-dom";
 const EditProfilePage = () => {
     const [employee, setEmployee] = useState(null);
     const [updatedEmployee, setUpdatedEmployee] = useState({});
-    const [showModal, setShowModal] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
+    const [showModal, setShowModal] = useState(false);
     const navigate = useNavigate();
 
     const addressLabels = ["Building/Apt #", "Street Name", "City", "State", "Zip"];
@@ -33,13 +33,20 @@ const EditProfilePage = () => {
         setUpdatedEmployee({ ...updatedEmployee, [listName]: updatedList });
     };
 
-    const handleSave = () => {
-        axios.put(`http://localhost:8081/employees/profile/update/2`, updatedEmployee)
-            .then(() => {
-                alert("Profile updated successfully!");
-                navigate("/profile");
-            })
-            .catch(error => console.error("Error updating profile", error));
+    const handleSave = async () => {
+        try {
+            await axios.put(`http://localhost:8081/employees/profile/update/2`, updatedEmployee);
+            alert("Profile updated successfully!");
+
+            // Fetch updated data before navigating
+            const updatedProfile = await axios.get("http://localhost:8081/employees/profile/2");
+            setEmployee(updatedProfile.data);
+            setUpdatedEmployee(updatedProfile.data);
+
+            navigate("/profile"); // Navigate after successful update
+        } catch (error) {
+            console.error("Error updating profile:", error);
+        }
     };
 
     const handleCancel = () => {
@@ -51,12 +58,6 @@ const EditProfilePage = () => {
         navigate("/profile");
     };
 
-    // Handle file selection
-    const handleFileChange = (e) => {
-        setSelectedFile(e.target.files[0]);
-    };
-
-    // Handle file upload
     const handleFileUpload = async () => {
         if (!selectedFile) {
             alert("Please select a file first.");
@@ -67,42 +68,51 @@ const EditProfilePage = () => {
         formData.append("file", selectedFile);
 
         try {
-            // Upload file to the server
             const response = await axios.post(`http://localhost:8081/employees/upload/2`, formData, {
                 headers: { "Content-Type": "multipart/form-data" }
             });
 
             alert("File uploaded successfully!");
 
-            // Fetch the latest employee data
+            // Fetch updated employee data
             const updatedProfile = await axios.get("http://localhost:8081/employees/profile/2");
-
-            // Update state with new data
             setEmployee(updatedProfile.data);
             setUpdatedEmployee(updatedProfile.data);
 
-            // Clear file input
             setSelectedFile(null);
         } catch (error) {
             console.error("Error uploading file:", error);
         }
     };
 
+    const handleDownload = async (filePath,event) => {
+        if (event) event.preventDefault(); // Prevent page reload
 
-    // Handle file download
-    const handleDownload = async (documentPath) => {
+        console.log("handleDownload function triggered!");
         try {
-            const response = await axios.get(`http://localhost:8081/documents/${documentPath}/download`, { responseType: "blob" });
+            filePath = filePath.split("/").pop();
+            console.log(filePath);
+            const response = await axios.get(`http://localhost:8081/employees/download/2?filePath=${encodeURIComponent(filePath)}`);
 
-            const url = window.URL.createObjectURL(new Blob([response.data]));
-            const link = document.createElement("a");
-            link.href = url;
-            link.setAttribute("download", documentPath.split("/").pop()); // Extract file name
-            document.body.appendChild(link);
-            link.click();
-            link.parentNode.removeChild(link);
+            if (response.data.downloadUrl) {
+                const downloadUrl = response.data.downloadUrl;
+                // Create a temporary hidden link and click it to force download
+                console.log("Download URL:", downloadUrl);
+                // Create an anchor tag and trigger download
+                const link = document.createElement("a");
+                link.href = downloadUrl;
+                link.target = "_blank"; // Open in new tab in case of issues
+                link.rel = "noopener noreferrer"; // Security best practice
+                link.setAttribute("download", filePath.split("/").pop()); // Extract filename for user-friendly download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                alert("Failed to get download URL.");
+            }
         } catch (error) {
             console.error("Error downloading file:", error);
+            alert("Error downloading file.");
         }
     };
 
@@ -124,40 +134,62 @@ const EditProfilePage = () => {
                                         name={field}
                                         value={updatedEmployee[field] || ''}
                                         onChange={handleChange}
-                                        placeholder={`Enter ${field.replace(/([A-Z])/g, ' $1').trim()}`}
                                         className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
                                 </div>
                             ))}
                         </div>
 
-                        {/* File Upload Section */}
-                        <h3 className="text-lg font-semibold">Upload Documents</h3>
-                        <input type="file" onChange={handleFileChange} className="block w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                        <button type="button" onClick={handleFileUpload} className="mt-2 px-4 py-2 text-white bg-green-500 rounded hover:bg-green-600">
+                        {/* Address */}
+                        <h3 className="text-lg font-semibold">Address</h3>
+                        {updatedEmployee.addresses && updatedEmployee.addresses.slice(1).map((item, index) => (
+                            <div key={index+1} className="flex flex-col">
+                                <label className="text-gray-700 font-medium">{addressLabels[index]}</label>
+                                <input type="text" value={item || ''} onChange={(e) => handleListChange(index+1, "addresses", e.target.value)} className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+                            </div>
+                        ))}
+
+                        {/* Emergency Contact */}
+                        <h3 className="text-lg font-semibold">Emergency Contact</h3>
+                        {updatedEmployee.contacts && updatedEmployee.contacts.slice(1).map((item, index) => (
+                            <div key={index+1} className="flex flex-col">
+                                <label className="text-gray-700 font-medium">{contactLabels[index]}</label>
+                                <input type="text" value={item || ''} onChange={(e) => handleListChange(index+1, "contacts", e.target.value)} className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+                            </div>
+                        ))}
+
+                        {/* Visa Status */}
+                        <h3 className="text-lg font-semibold">Visa Status</h3>
+                        {updatedEmployee.visaStatuses && updatedEmployee.visaStatuses.slice(1).map((item, index) => (
+                            <div key={index+1} className="flex flex-col">
+                                <label className="text-gray-700 font-medium">{visaStatusLabels[index]}</label>
+                                <input type="text" value={item || ''} onChange={(e) => handleListChange(index+1, "visaStatuses", e.target.value)} className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+                            </div>
+                        ))}
+
+                        {/* File Upload & Download */}
+                        <h3 className="text-lg font-semibold">Upload Personal Documents</h3>
+                        <input type="file" onChange={(e) => setSelectedFile(e.target.files[0])} className="mb-4"/>
+                        <button type="button" className="px-4 py-2 text-white bg-blue-500 rounded hover:bg-blue-600" onClick={handleFileUpload}>
                             Upload File
                         </button>
 
-                        {/* Display Uploaded Documents */}
-                        <h3 className="text-lg font-semibold">Uploaded Documents</h3>
-                        {updatedEmployee.personalDocuments && updatedEmployee.personalDocuments.length > 0 ? (
-                            <ul className="list-disc list-inside">
-                                {updatedEmployee.personalDocuments.map((doc, index) => (
-                                    <li key={index} className="flex justify-between">
-                                        <span>{doc.split("/").pop()}</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDownload(doc)}
-                                            className="text-blue-500 hover:underline"
-                                        >
-                                            Download
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                             <p>No documents uploaded.</p>
-                         )}
+                        <h3 className="text-lg font-semibold mt-4">Download Personal Documents</h3>
+                        {updatedEmployee.personalDocuments &&
+                         updatedEmployee.personalDocuments.map((doc, index) => (
+                             <div key={index} className="flex items-center justify-between bg-gray-200 p-2 rounded-md my-2">
+                                 <span>{doc.split('/').pop()}</span> {/* Show only file name */}
+                                 <button onClick={(event) =>{
+                                     console.log("Download button clicked!");
+                                     handleDownload(doc.split('/').pop(), event)} }
+
+
+                                         className="px-2 py-1 text-white bg-green-500 rounded hover:bg-green-600">
+                                     Download
+                                 </button>
+                             </div>
+                         ))
+                        }
 
                         {/* Buttons */}
                         <div className="flex justify-between mt-4">
@@ -165,10 +197,7 @@ const EditProfilePage = () => {
                             <button type="button" className="px-4 py-2 text-white bg-red-500 rounded hover:bg-red-600" onClick={handleCancel}>Cancel</button>
                         </div>
                     </form>
-                ) : (
-                     <p className="text-center">Loading...</p>
-                 )}
-
+                ) : <p className="text-center">Loading...</p>}
                 {/* Confirmation Modal */}
                 {showModal && (
                     <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50">
