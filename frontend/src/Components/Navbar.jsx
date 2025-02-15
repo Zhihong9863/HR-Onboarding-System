@@ -11,14 +11,31 @@ const Navbar = () => {
                 <Link to="/" className="text-white text-xl font-bold">
                     HR Onboarding
                 </Link>
-                <div className="space-x-4 flex items-center">
-                    <Link to="/" className="text-white hover:underline">Home</Link>
-                    <Link to="/housing" className="text-white hover:underline">Housing</Link>
-                    <Link to="/profile/1" className="text-white hover:underline">Profile</Link>
 
+                <div className="space-x-4 flex items-center">
+                    {/* Conditionally display "Home" link based on user role */}
                     {user ? (
                         <>
+                            {/* If the user is HR, direct them to "/HRhome", otherwise "/home" */}
+                            {user.role === "HR" ? (
+                                <Link to="/HRhome" className="text-white hover:underline">
+                                    Home
+                                </Link>
+                            ) : (
+                                <Link to="/home" className="text-white hover:underline">
+                                    Home
+                                </Link>
+                            )}
+
+                            <Link to="/housing" className="text-white hover:underline">
+                                Housing
+                            </Link>
+                            <Link to="/profile/1" className="text-white hover:underline">
+                                Profile
+                            </Link>
+
                             <span className="text-white">Welcome, {user.username}</span>
+
                             <button
                                 onClick={() => {
                                     logout();
@@ -31,8 +48,13 @@ const Navbar = () => {
                         </>
                     ) : (
                         <>
-                            <Link to="/login" className="text-white hover:underline">Login</Link>
-                            <Link to="/register" className="text-white hover:underline">Register</Link>
+                            {/* If not logged in, show Login/Register */}
+                            <Link to="/login" className="text-white hover:underline">
+                                Login
+                            </Link>
+                            <Link to="/register" className="text-white hover:underline">
+                                Register
+                            </Link>
                         </>
                     )}
                 </div>

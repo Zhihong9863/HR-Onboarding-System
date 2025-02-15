@@ -20,23 +20,43 @@ const LoginPage = () => {
             setError("Both fields are required");
             return;
         }
+
         try {
+            //get a JWT
             const response = await fetch("http://localhost:8090/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
             });
+
             if (!response.ok) {
                 const errMsg = await response.text();
                 throw new Error(errMsg);
             }
+
+            // Get the token (as text).
             const token = await response.text();
 
+            //Parse the token to see if user is HR
+            let isHR = false;
+            try {
+                const payload = JSON.parse(atob(token.split(".")[1]));
+                const groups = payload["cognito:groups"] || [];
+                isHR = groups.includes("HR");
+            } catch (err) {
+                console.error("Failed to parse token in LoginPage", err);
+            }
 
+            // Call login() to save user info into AuthContext
             login(token);
 
+            //Redirect based on role
+            if (isHR) {
+                navigate("/HRhome");
+            } else {
+                navigate("/home");
+            }
 
-            navigate("/");
         } catch (err) {
             setError(err.message);
         }

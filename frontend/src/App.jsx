@@ -7,10 +7,16 @@ import RegistrationPage from "./Pages/RegistrationPage";
 import Housing from "./Pages/Housing";
 import ProfilePage from "./Pages/ProfilePage.jsx";
 import EditProfilePage from "./Pages/EditProfilePage.jsx";
+import HomePageHR from "./Pages/HomePage-HR";
+import WelcomePage from"./Pages/WelcomePage";
 
 function ProtectedRoute({ element }) {
     const { user } = useAuth();
     return user ? element : <Navigate to="/login" />;
+}
+function HRRoute({ element }) {
+    const { user } = useAuth();
+    return user && user.role === "HR" ? element : <Navigate to="/home" />;
 }
 
 function App() {
@@ -20,8 +26,13 @@ function App() {
                 <Navbar />
                 <div className="container mx-auto p-4">
                     <Routes>
-                        <Route path="/" element={<HomePage />} />
+                        <Route path="/" element={<WelcomePage />} />
                         <Route path="/home" element={<HomePage />} />
+
+                        <Route
+                            path="/HRhome"
+                            element={<HRRoute element={<HomePageHR />} />}
+                        />
                         <Route path="/housing" element={<Housing />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegistrationPage />} />
