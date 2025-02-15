@@ -13,7 +13,7 @@ export const AuthProvider = ({ children }) => {
             return {
                 username: payload["cognito:username"],
                 role: isHR ? "HR" : "employee",
-                employeeId: payload.sub, // Use sub as the employeeId
+                employeeId: payload.sub, // 使用 sub 作为 employeeId
                 email: payload.email,
             };
         } catch (error) {

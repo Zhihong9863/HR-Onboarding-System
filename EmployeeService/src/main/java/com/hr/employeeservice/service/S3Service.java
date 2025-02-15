@@ -49,13 +49,11 @@ public class S3Service {
    * Then return a pre signed URL (valid for 10 minutes) for frontend preview or download
    */
   public String uploadFile(String email, MultipartFile file) throws IOException {
-
     if (email == null || email.isEmpty()) {
       email = "unknown-" + System.currentTimeMillis();
     }
 
     String fileName = file.getOriginalFilename();
-
     String fileKey = "users/" + email + "/" + fileName;
 
     s3.putObject(
@@ -68,7 +66,6 @@ public class S3Service {
             RequestBody.fromBytes(file.getBytes())
     );
 
-    // Return a pre signed URL, valid for 10 minutes by default
     return generateDownloadUrl(fileKey);
   }
 

@@ -8,9 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.LocalDate;
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -44,7 +44,7 @@ public class EmployeeService {
     try {
       UUID userId = UUID.fromString(userIdStr);
       return employeeRepository.findByUserId(userId).map(employee -> {
-        // Desensitization treatment SSN (example)
+        // 脱敏处理 SSN（示例）
         if (employee.getSsn() != null && employee.getSsn().length() >= 9) {
           employee.setSsn("XXX-XX-" + employee.getSsn().substring(7));
         } else {
@@ -53,7 +53,6 @@ public class EmployeeService {
         return employee;
       });
     } catch (IllegalArgumentException e) {
-      // UserIdStr is not a valid UUID string
       return Optional.empty();
     }
   }
@@ -68,7 +67,6 @@ public class EmployeeService {
     if (existingEmployeeOpt.isPresent()) {
       return existingEmployeeOpt.get();
     } else {
-      // 不存在 -> 创建一条新纪录 (仅含 userId)
       Employee newEmp = new Employee();
       newEmp.setUserId(userId);
       return employeeRepository.save(newEmp);
@@ -76,7 +74,7 @@ public class EmployeeService {
   }
 
   /**
-   * Update all fields of Employee
+   * Update Employee information (only update some editable fields to ensure SSN is not modified)
    */
   public Employee updateEmployee(String userIdStr, Employee updatedEmployee) {
     UUID userId = UUID.fromString(userIdStr);
@@ -87,7 +85,7 @@ public class EmployeeService {
       // Keep the original MongoDB id
       updatedEmployee.setId(existingEmployee.getId());
 
-      // Update item by item
+      // Update the fields that are allowed to be modified
       existingEmployee.setFirstName(updatedEmployee.getFirstName());
       existingEmployee.setLastName(updatedEmployee.getLastName());
       existingEmployee.setPreferredName(updatedEmployee.getPreferredName());
@@ -95,7 +93,6 @@ public class EmployeeService {
       existingEmployee.setCellPhone(updatedEmployee.getCellPhone());
       existingEmployee.setAlternatePhone(updatedEmployee.getAlternatePhone());
       existingEmployee.setGender(updatedEmployee.getGender());
-      existingEmployee.setSsn(updatedEmployee.getSsn());
       existingEmployee.setDob(updatedEmployee.getDob());
       existingEmployee.setHouseId(updatedEmployee.getHouseId());
       existingEmployee.setDriverLicense(updatedEmployee.getDriverLicense());
@@ -103,12 +100,16 @@ public class EmployeeService {
       existingEmployee.setStartDate(updatedEmployee.getStartDate());
       existingEmployee.setEndDate(updatedEmployee.getEndDate());
 
-      existingEmployee.setContacts(updatedEmployee.getContacts());
+      existingEmployee.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
+
+      // Update address, contact person, visa status, and uploaded documents (these fields sent from the front-end are overwritten)
       existingEmployee.setAddresses(updatedEmployee.getAddresses());
+      existingEmployee.setContacts(updatedEmployee.getContacts());
       existingEmployee.setVisaStatuses(updatedEmployee.getVisaStatuses());
       existingEmployee.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
 
-      existingEmployee.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
+      // Ensure that SSN remains unchanged (read-only)
+      existingEmployee.setSsn(existingEmployee.getSsn());
 
       return employeeRepository.save(existingEmployee);
     } else {
@@ -124,17 +125,13 @@ public class EmployeeService {
     Employee employee = employeeRepository.findByUserId(userId)
             .orElseThrow(() -> new RuntimeException("Employee not found with userId: " + userIdStr));
 
-    // Prioritize using employees' emails as S3 folder names
     String email = employee.getEmail();
     if (email == null || email.isEmpty()) {
-      // f email is not filled in, return with userId
       email = userIdStr;
     }
 
-    // Call S3Service to upload (using email as the path)
     String presignedUrl = s3Service.uploadFile(email, file);
 
-    // Add file link to personal documents
     if (employee.getPersonalDocuments() == null) {
       employee.setPersonalDocuments(new ArrayList<>());
     }

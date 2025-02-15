@@ -18,7 +18,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/employees")
@@ -54,7 +53,6 @@ public class EmployeeController {
      */
     @PostMapping("/init/{userID}")
     public ResponseEntity<Employee> initEmployee(@PathVariable String userID) {
-        // 这里也可以让前端传一些初始字段过来，如果需要的话，再用 @RequestBody Employee partialEmployee
         Employee employee = employeeService.initEmployee(userID);
         return ResponseEntity.ok(employee);
     }
@@ -102,6 +100,7 @@ public class EmployeeController {
     @PostMapping("/profile/{userID}/upload-photo")
     public ResponseEntity<String> uploadProfilePicture(@PathVariable String userID, @RequestParam("file") MultipartFile file) {
         try {
+            // Directly use userID as a distinction
             String fileUrl = s3Service.uploadFile(userID, file);
             Employee employee = employeeService.getEmployeeById(userID)
                     .orElseThrow(() -> new RuntimeException("Employee not found"));
@@ -137,9 +136,9 @@ public class EmployeeController {
             @ApiResponse(responseCode = "200", description = "Employee profile found"),
             @ApiResponse(responseCode = "404", description = "Employee not found")
     })
+
     @GetMapping("/profile")
     public ResponseEntity<Employee> getEmployeeProfileTemp() {
-
         Optional<Employee> employee = employeeService.getEmployeeById("1");
         return employee.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

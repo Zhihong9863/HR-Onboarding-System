@@ -1,4 +1,3 @@
-// src/Pages/LoginPage.jsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -34,7 +33,6 @@ const LoginPage = () => {
             }
 
             const token = await response.text();
-            // Parse token to decide role
             let isHR = false;
             try {
                 const payload = JSON.parse(atob(token.split(".")[1]));

@@ -38,7 +38,7 @@ public class AuthController {
 
     @GetMapping("/user/{username}")
     public User getUser(@PathVariable String username) {
-        return authService.findByUsername(username);
+        return authService.findByUsernameOrEmail(username);
     }
 
     @PostMapping("/token/generate")

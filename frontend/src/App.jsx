@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import { useAuth, AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./Pages/LoginPage";
 import RegistrationPage from "./Pages/RegistrationPage";
@@ -27,7 +27,7 @@ function App() {
         <AuthProvider>
             <Router>
                 <Navbar />
-                <div className="container mx-auto p-4">
+                <div className="container mx-auto p-4 mt-16">
                     <Routes>
                         <Route path="/" element={<WelcomePage />} />
                         <Route path="/home" element={<HomePage />} />

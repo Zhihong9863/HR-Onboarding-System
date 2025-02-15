@@ -135,7 +135,7 @@ const ProfilePage = () => {
                         {/* Edit Profile Button */}
                         <button
                             className="w-full mt-4 px-4 py-2 text-white bg-green-500 rounded hover:bg-green-600"
-                            onClick={() => navigate("/edit-profile")}
+                            onClick={() => navigate("/profile/2")}
                         >
                             Edit Profile
                         </button>
