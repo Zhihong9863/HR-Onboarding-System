@@ -8,10 +8,24 @@ import RegistrationPage from "./Pages/registrationPage";
 import Housing from "./Pages/Housing";
 import ProfilePage from "./Pages/ProfilePage.jsx";
 import EditProfilePage from "./Pages/EditProfilePage.jsx";
+import {useEffect} from "react";
+import {AuthProvider} from "./context/AuthContext";
 
+function ProtectedRoute({ element }) {
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+    useEffect(() => {
+        const token = localStorage.getItem("jwt");
+        setIsAuthenticated(!!token);
+    }, []);
+
+    return isAuthenticated ? element : <Navigate to="/login" />;
+}
 
 function App() {
     return (
+
+    <AuthProvider> {/* make sure Navbar inside the AuthProvider */}
         <Router>
             <Navbar />
             <div className="container mx-auto p-4">
@@ -27,6 +41,8 @@ function App() {
                 </Routes>
             </div>
         </Router>
+    </AuthProvider>
+
     );
 }
 
