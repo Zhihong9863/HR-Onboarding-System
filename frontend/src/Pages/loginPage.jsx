@@ -1,10 +1,13 @@
+// src/Pages/LoginPage.jsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const LoginPage = () => {
     const [formData, setFormData] = useState({ username: "", password: "" });
     const [error, setError] = useState("");
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -17,19 +20,37 @@ const LoginPage = () => {
             setError("Both fields are required");
             return;
         }
+
         try {
             const response = await fetch("http://localhost:8090/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
             });
+
             if (!response.ok) {
                 const errMsg = await response.text();
                 throw new Error(errMsg);
             }
+
             const token = await response.text();
-            localStorage.setItem("jwt", token);
-            navigate("/");
+            // Parse token to decide role
+            let isHR = false;
+            try {
+                const payload = JSON.parse(atob(token.split(".")[1]));
+                const groups = payload["cognito:groups"] || [];
+                isHR = groups.includes("HR");
+            } catch (err) {
+                console.error("Failed to parse token in LoginPage", err);
+            }
+
+            login(token);
+
+            if (isHR) {
+                navigate("/HRhome");
+            } else {
+                navigate("/home");
+            }
         } catch (err) {
             setError(err.message);
         }

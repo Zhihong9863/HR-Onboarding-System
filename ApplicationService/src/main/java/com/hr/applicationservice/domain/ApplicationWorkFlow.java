@@ -2,7 +2,6 @@ package com.hr.applicationservice.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -16,7 +15,8 @@ public class ApplicationWorkFlow {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "employee_id", nullable = false)
+    // Store the employeeId from Cognito, which is the user's sub
+    @Column(name = "employee_id", nullable = false, length = 255)
     private String employeeId;
 
     @Column(name = "create_date", nullable = false)
@@ -26,7 +26,7 @@ public class ApplicationWorkFlow {
     private LocalDateTime lastModificationDate;
 
     @Column(name = "status", nullable = false)
-    private String status;  //  PENDING, APPROVED, REJECTED
+    private String status;  // PENDING, APPROVED, REJECTED
 
     @Column(name = "comment", length = 1024)
     private String comment;

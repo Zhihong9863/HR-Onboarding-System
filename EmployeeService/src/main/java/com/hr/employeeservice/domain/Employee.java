@@ -4,19 +4,14 @@ import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
-
 import java.time.LocalDate;
 import java.util.List;
-
-
-
+import java.util.UUID;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Getter
-@Setter
 @Document(collection = "employees")
 public class Employee {
 
@@ -24,10 +19,11 @@ public class Employee {
   private String id;
 
   @Field("UserID")
-  private String userId;
+  private UUID userId;
 
   @Field("FirstName")
   private String firstName;
+
   @Field("LastName")
   private String lastName;
 
@@ -73,14 +69,11 @@ public class Employee {
   @Field("address")
   private List<String> addresses;
 
-  @Field("VisaStatus ")
+  @Field("VisaStatus")
   private List<String> visaStatuses;
 
   @Field("PersonalDocument")
   private List<String> personalDocuments;
 
-
   private String profilePictureUrl;
-
-
 }

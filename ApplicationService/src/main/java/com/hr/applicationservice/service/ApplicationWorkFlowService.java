@@ -5,7 +5,6 @@ import com.hr.applicationservice.domain.ApplicationWorkFlow;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
-
 import java.time.LocalDateTime;
 
 @Service
@@ -23,9 +22,9 @@ public class ApplicationWorkFlowService {
     }
 
     @Transactional
-    public ApplicationWorkFlow updateApplication(Long appId, ApplicationWorkFlow updatedApp) {
-        ApplicationWorkFlow existingApp = appDao.findById(appId)
-                .orElseThrow(() -> new RuntimeException("Application not found for id: " + appId));
+    public ApplicationWorkFlow updateApplicationByEmployeeId(String employeeId, ApplicationWorkFlow updatedApp) {
+        ApplicationWorkFlow existingApp = appDao.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new RuntimeException("Application not found for employeeId: " + employeeId));
 
         if (updatedApp.getStatus() != null) {
             existingApp.setStatus(updatedApp.getStatus());
@@ -39,7 +38,6 @@ public class ApplicationWorkFlowService {
         }
         return appDao.save(existingApp);
     }
-
 
     public ApplicationWorkFlow getApplication(String employeeId) {
         return appDao.findByEmployeeId(employeeId).orElse(null);
