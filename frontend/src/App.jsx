@@ -7,6 +7,7 @@ import HomePage from "./pages/homePage";
 import LoginPage from "./Pages/loginPage";
 import RegistrationPage from "./Pages/registrationPage";
 import Housing from "./Pages/Housing";
+import HRPage from "./Pages/hr_housing.jsx"
 
 const App = () => {
     return (
@@ -17,6 +18,7 @@ const App = () => {
                     <Route path="/" element={<HomePage/>}/>
                     <Route path="/home" element={<HomePage/>}/>
                     <Route path="/housing" element={<Housing />} />
+                    <Route path="/HR_housing" element={<HRPage />} />
                     <Route path="/login" element={<LoginPage/>}/>
                     <Route path="/register" element={<RegistrationPage />} />
                     <Route path="*" element={<Navigate to="/home"/>}/>

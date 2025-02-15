@@ -6,6 +6,7 @@ function Navbar() {
             <ul style={styles.navList}>
                 <li><Link to="/" style={styles.link}>Home</Link></li>
                 <li><Link to="/housing" style={styles.link}>Housing</Link></li>
+                <li><Link to="/HR_housing" style={styles.link}>HR_housing</Link></li>
                 <li><Link to="/login" style={styles.link}>Login</Link></li>
                 <li><Link to="/register" style={styles.link}>Register</Link></li>
             </ul>
