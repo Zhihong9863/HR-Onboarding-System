@@ -1,10 +1,13 @@
+// LoginPage.jsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const LoginPage = () => {
     const [formData, setFormData] = useState({ username: "", password: "" });
     const [error, setError] = useState("");
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -28,7 +31,11 @@ const LoginPage = () => {
                 throw new Error(errMsg);
             }
             const token = await response.text();
-            localStorage.setItem("jwt", token);
+
+
+            login(token);
+
+
             navigate("/");
         } catch (err) {
             setError(err.message);

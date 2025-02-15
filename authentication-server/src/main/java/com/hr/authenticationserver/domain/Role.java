@@ -1,5 +1,6 @@
 package com.hr.authenticationserver.domain;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import lombok.*;
 import jakarta.persistence.*;
@@ -34,5 +35,6 @@ public class Role {
     @Builder.Default
     @OneToMany(mappedBy = "role", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonManagedReference
+
     private Set<UserRole> userRoles = new HashSet<>();
 }

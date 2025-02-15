@@ -19,7 +19,13 @@ const Navbar = () => {
                     {user ? (
                         <>
                             <span className="text-white">Welcome, {user.username}</span>
-                            <button onClick={() => { logout(); navigate("/login"); }} className="text-white hover:underline">
+                            <button
+                                onClick={() => {
+                                    logout();
+                                    navigate("/login");
+                                }}
+                                className="text-white hover:underline"
+                            >
                                 Logout
                             </button>
                         </>
