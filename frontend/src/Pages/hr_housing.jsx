@@ -116,6 +116,7 @@ const HRPage = () => {
                         });
                     })
                 );
+                employeeIds.add(currentEmployeeId);
                 fetchEmployeeNames(Array.from(employeeIds));
             })
             .catch(error => console.error('Error fetching landlords:', error));
@@ -261,14 +262,15 @@ const HRPage = () => {
             <h2 className="text-xl font-bold mb-4">Landlords</h2>
             <Collapse accordion className="bg-white rounded shadow">
                 {landlords.map((landlord) => (
-                    <Panel header={<span className="text-lg font-semibold text-blue-600">{landlord.firstName} {landlord.lastName}</span>} key={landlord.id}>
-                        <p className="text-gray-700">Email: {landlord.email}</p>
-                        <p className="text-gray-700">Phone: {landlord.cellPhone}</p>
+                    <Panel header={<span className="text-lg font-semibold text-blue-600">{landlord.firstName} {landlord.lastName}'s houses</span>} key={landlord.id}>
+
+                        <p className="text-gray-700">Landlord Email: {landlord.email}</p>
+                        <p className="text-gray-700">Landlord Phone: {landlord.cellPhone}</p>
                         <h3 className="text-lg font-semibold mt-4">Houses</h3>
                         <Collapse className="bg-gray-50 rounded">
                             {landlord.houses?.map((house) => (
                                 <Panel
-                                    header={<span className="text-lg font-medium text-green-600">{house.address}</span>}
+                                    header={<span className="text-lg font-medium text-green-600">Address: {house.address}</span>}
                                     key={house.id}>
                                     <p><strong>Address:</strong> {house.address}</p>
                                     <p><strong>Number of Current Residents:</strong> {house.employees?.length || 0}</p>
@@ -305,9 +307,9 @@ const HRPage = () => {
                                                             <Collapse className="bg-gray-50 rounded">
                                                                 {report.reportDetails.map((detail) => (
                                                                     <Panel header={<span
-                                                                        className="text-md font-medium text-purple-600">{detail.createdBy}</span>}
+                                                                        className="text-md font-medium text-purple-600">{new Date(detail.createDate).toLocaleString()}</span>}
                                                                            key={detail.id}>
-                                                                        <p><strong>Comment:</strong> {detail.comment}</p>
+                                                                        <p><strong>Content:</strong> {detail.comment}</p>
                                                                         <p><strong>Date:</strong> {new Date(detail.createDate).toLocaleString()}</p>
                                                                         <p><strong>Who:</strong> {employeeNames[detail.employeeId] || detail.employeeId}</p>
                                                                         {detail.employeeId === currentEmployeeId && (
