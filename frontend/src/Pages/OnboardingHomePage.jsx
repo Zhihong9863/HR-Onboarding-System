@@ -12,7 +12,7 @@ const OnboardingHomePage = () => {
     const [error, setError] = useState("");
     const employeeId = user?.employeeId;
 
-    // 加载当前用户的 application
+    // ------------------- Load the current user's application -------------------
     useEffect(() => {
         if (!employeeId) {
             setLoading(false);
@@ -56,7 +56,7 @@ const OnboardingHomePage = () => {
         navigate("/onboarding/form");
     };
 
-    // 无 application 记录 => 显示“无记录”UI
+    // ------------------- No application record=>Display 'No record' UI -------------------
     if (!application) {
         return (
             <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
@@ -74,7 +74,7 @@ const OnboardingHomePage = () => {
         );
     }
 
-    // 否则有记录 => 根据 status
+    // ------------------- Otherwise, there are records=>render based on status -------------------
     const { status, comment } = application;
 
     return (
@@ -115,18 +115,24 @@ const OnboardingHomePage = () => {
 
                 {status === "REJECTED" && (
                     <>
-                        <h2 className="text-2xl font-bold mb-4 text-red-600">
-                            Application Rejected
-                        </h2>
+                        <h2 className="text-2xl font-bold mb-4 text-red-600">Application Rejected</h2>
                         <p className="mb-4">
                             {comment || "Your application was rejected. Please modify and resubmit."}
                         </p>
-                        <button
-                            onClick={() => navigate("/onboarding/documents")}
-                            className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                        >
-                            Modify &amp; Resubmit
-                        </button>
+                        <div className="flex justify-center space-x-4">
+                            <button
+                                onClick={() => navigate("/onboarding/form")}
+                                className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            >
+                                Edit Personal Info
+                            </button>
+                            <button
+                                onClick={() => navigate("/onboarding/documents")}
+                                className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            >
+                                Modify Documents
+                            </button>
+                        </div>
                     </>
                 )}
 

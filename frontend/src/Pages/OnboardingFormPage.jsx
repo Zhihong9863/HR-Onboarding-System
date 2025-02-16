@@ -44,7 +44,7 @@ const OnboardingFormPage = () => {
         emergencyRelationship: "",
     });
 
-    // 新增：用于存储用户在第 5 步上传的额外文件
+    // Store the additional files uploaded by the user in step 5 (S3 URL)
     const [additionalDocs, setAdditionalDocs] = useState([]);
 
     const [currentStep, setCurrentStep] = useState(1);
@@ -53,9 +53,10 @@ const OnboardingFormPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
 
-    // 1) 进入页面时，确保 MongoDB 里有这个 Employee 记录
+    // ------------------- Preloading employee information (if any) -------------------
     useEffect(() => {
         if (user && user.employeeId) {
+            // 1) Ensure that the Employee record exists in MongoDB (if it does not exist, create an empty record)
             fetch(`http://localhost:8081/employees/init/${user.employeeId}`, {
                 method: "POST",
                 headers: {
@@ -67,16 +68,75 @@ const OnboardingFormPage = () => {
                     console.log("initEmployee done:", data);
                 })
                 .catch((err) => console.error("initEmployee error:", err));
+
+            // 2) Retrieve existing employee information and fill it into the form
+            fetch(`http://localhost:8081/employees/${user.employeeId}`, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+            })
+                .then((res) => {
+                    if (!res.ok) {
+                        throw new Error("Failed to fetch employee info");
+                    }
+                    return res.json();
+                })
+                .then((emp) => {
+                    // Backfill the form based on the fields returned by the backend
+                    setFormData((prev) => ({
+                        ...prev,
+                        firstName: emp.firstName || "",
+                        lastName: emp.lastName || "",
+                        middleName: emp.middleName || "",
+                        preferredName: emp.preferredName || "",
+                        profilePicture: emp.profilePicture || "",
+                        addressApt: emp.addressApt || "",
+                        street: emp.street || "",
+                        city: emp.city || "",
+                        state: emp.state || "",
+                        zip: emp.zip || "",
+                        cellPhone: emp.cellPhone || "",
+                        workPhone: emp.alternatePhone || "",
+                        carMake: emp.carMake || "",
+                        carModel: emp.carModel || "",
+                        carColor: emp.carColor || "",
+                        email: emp.email || "",
+                        ssn: emp.ssn || "",
+                        dob: emp.dob || "",
+                        gender: emp.gender || "",
+                        citizen: emp.citizen || "",
+                        visaType: emp.visaType || "",
+                        visaStartDate: emp.visaStartDate || "",
+                        visaEndDate: emp.visaEndDate || "",
+                        driverLicenseNumber: emp.driverLicenseNumber || "",
+                        driverLicenseExpiration: emp.driverLicenseExpiration || "",
+                        driverLicenseFile: emp.driverLicenseFile || "",
+                        referenceFirstName: emp.referenceFirstName || "",
+                        referenceLastName: emp.referenceLastName || "",
+                        referenceMiddleName: emp.referenceMiddleName || "",
+                        referencePhone: emp.referencePhone || "",
+                        referenceEmail: emp.referenceEmail || "",
+                        referenceRelationship: emp.referenceRelationship || "",
+                        emergencyFirstName: emp.emergencyFirstName || "",
+                        emergencyLastName: emp.emergencyLastName || "",
+                        emergencyMiddleName: emp.emergencyMiddleName || "",
+                        emergencyPhone: emp.emergencyPhone || "",
+                        emergencyEmail: emp.emergencyEmail || "",
+                        emergencyRelationship: emp.emergencyRelationship || "",
+                    }));
+
+                })
+                .catch((err) => console.error("Fetching employee info error:", err));
         }
     }, [user]);
 
-    // 2) 验证 SSN
+    // ------------------- Verify SSN -------------------
     const validateSSN = (value) => {
         const regex = /^\d{3}-\d{2}-\d{4}$/;
         return regex.test(value);
     };
 
-    // 3) 上传文件到 employee-service => S3
+    // ------------------- Upload files to employee service=>S3 -------------------
     const uploadFile = async (fieldName, file) => {
         const fileData = new FormData();
         fileData.append("file", file);
@@ -95,7 +155,7 @@ const OnboardingFormPage = () => {
                 throw new Error("File upload failed");
             }
             const data = await res.json();
-            // data.fileUrl 是 S3 的 presigned URL
+            // Data.fileURL is the pre registered URL for S3
             setFormData((prev) => ({ ...prev, [fieldName]: data.fileUrl }));
         } catch (err) {
             console.error("Upload failed:", err);
@@ -103,7 +163,7 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // 3a) 专门上传“Additional Documents”里用户选取的文件
+    // 专门上传“Additional Documents”里用户选取的文件
     const uploadAdditionalFile = async (index, file) => {
         try {
             const fileData = new FormData();
@@ -136,7 +196,7 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // 4) 普通输入框 + 文件输入框 的 onChange
+    // ------------------- 处理输入框 & 文件框变动 -------------------
     const handleChange = async (e) => {
         const { name, value, type, files } = e.target;
         if (type === "file" && files && files[0]) {
@@ -154,7 +214,7 @@ const OnboardingFormPage = () => {
         setError("");
     };
 
-    // 处理 Additional Documents 的文件输入
+    // Additional Documents 的文件输入
     const handleAdditionalDocFileChange = (index, e) => {
         const file = e.target.files[0];
         if (file) {
@@ -162,22 +222,22 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // 5) 多步表单控件
+    // ------------------- 多步表单控件 -------------------
     const handleNext = () => setCurrentStep((prev) => prev + 1);
     const handlePrevious = () => setCurrentStep((prev) => prev - 1);
 
-    // 6) 保存草稿 (演示用)
+    // ------------------- “保存草稿”按钮(演示) -------------------
     const handleSaveDraft = () => {
-        console.log("Saving draft data:", formData, additionalDocs);
+        console.log("Saving draft data (front-end only):", formData, additionalDocs);
         alert("Draft saved (front-end demo only).");
     };
 
-    // 7) 最终提交：更新 Employee + 创建 Application(DRAFT) + 必需文件 => /onboarding
+    // ------------------- 最终提交 -------------------
     const handleSubmit = async (e) => {
         e.preventDefault();
         // 基础必填校验
         if (!formData.firstName || !formData.lastName || !formData.preferredName) {
-            setError("Please fill in all required fields.");
+            setError("Please fill in all required fields (first/last/preferred).");
             return;
         }
         if (formData.ssn && !validateSSN(formData.ssn)) {
@@ -186,17 +246,19 @@ const OnboardingFormPage = () => {
         }
 
         try {
-            // 7a) 先更新 MongoDB 里的 Employee
+            // 1) 更新 Employee
             const employeeToUpdate = {
                 firstName: formData.firstName,
                 lastName: formData.lastName,
+                middleName: formData.middleName,
                 preferredName: formData.preferredName,
                 email: formData.email,
                 cellPhone: formData.cellPhone,
                 alternatePhone: formData.workPhone,
                 gender: formData.gender,
                 ssn: formData.ssn,
-                // ... 你想要的其他字段
+                // ... 其他字段
+                // addressApt, street, city, etc. 如果后端employee有这些字段，也可一并传
             };
 
             const empUpdateRes = await fetch(
@@ -215,27 +277,55 @@ const OnboardingFormPage = () => {
                 throw new Error("Failed to update employee record: " + errMsg);
             }
 
-            // 7b) 创建 (或更新) Application => 状态=DRAFT
-            const appResponse = await fetch("http://localhost:8082/applications", {
-                method: "POST",
+            // 2) 检查是否已有 Application（可能是REJECTED），若有 => PUT => status=DRAFT；否则 POST => DRAFT
+            //    先获取 application
+            let existingApp = null;
+            try {
+                const checkRes = await fetch(
+                    `http://localhost:8082/applications/employee/${user.employeeId}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                        },
+                    }
+                );
+                if (checkRes.ok) {
+                    existingApp = await checkRes.json();
+                }
+            } catch (err) {
+                console.log("No existing application or error fetching it:", err);
+            }
+
+            let appUrl = "http://localhost:8082/applications";
+            let appMethod = "POST";
+            const appBody = {
+                employeeId: user.employeeId,
+                applicationType: "Onboarding",
+                comment: "User submitted/updated onboarding form",
+                status: "DRAFT",
+                data: formData, // 可选：存储表单数据
+            };
+
+            if (existingApp && (existingApp.status === "REJECTED" || existingApp.status === "DRAFT")) {
+                // 如果已经有 application 且是 REJECTED 或 DRAFT，就更新
+                appUrl = `http://localhost:8082/applications/employee/${user.employeeId}`;
+                appMethod = "PUT";
+            }
+
+            const appRes = await fetch(appUrl, {
+                method: appMethod,
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
-                body: JSON.stringify({
-                    employeeId: user ? user.employeeId : "unknown",
-                    comment: "Initial onboarding application submission",
-                    applicationType: "Onboarding",
-                    status: "DRAFT", // 明确指定状态为 DRAFT
-                    data: formData, // 可选
-                }),
+                body: JSON.stringify(appBody),
             });
-            if (!appResponse.ok) {
-                const errMsg = await appResponse.text();
-                throw new Error(errMsg);
+            if (!appRes.ok) {
+                const errMsg = await appRes.text();
+                throw new Error("Failed to create/update application: " + errMsg);
             }
 
-            // 7c) 如果表单中已经上传了“驾驶执照文件”，则在 digital_document 表插一条
+            // 3) 如果表单中已经上传了“驾驶执照文件”，则在 digital_document 表插一条
             if (formData.driverLicenseFile) {
                 const docBody = {
                     employeeId: user.employeeId,
@@ -257,7 +347,7 @@ const OnboardingFormPage = () => {
                 }
             }
 
-            // 7c+) 如果用户在第 5 步上传了额外文件，也一并插入到 digital_document
+            // 4) 如果用户在第 5 步上传了额外文件，也一并插入到 digital_document
             for (const doc of additionalDocs) {
                 if (doc.fileUrl) {
                     const docBody = {
@@ -283,14 +373,14 @@ const OnboardingFormPage = () => {
                 }
             }
 
-            // 7d) 提交成功 => 去 OnboardingHomePage => 它会检测到 status=DRAFT => 跳去 Documents (只读)
+            // 5) 提交成功 => 去 OnboardingHomePage => 它会检测到 status=DRAFT => 让用户去 Documents
             navigate("/onboarding");
         } catch (err) {
             setError(err.message);
         }
     };
 
-    // 8) 文件预览
+    // 文件预览
     const renderFilePreview = (fileUrl) => {
         if (!fileUrl) return null;
         const lowerUrl = fileUrl.toLowerCase();
@@ -321,7 +411,7 @@ const OnboardingFormPage = () => {
         );
     };
 
-    // 增加：为“Additional Documents”提供添加/删除功能
+    // “Additional Documents”添加/删除
     const handleAddAdditionalDoc = () => {
         setAdditionalDocs((prev) => [...prev, { fileUrl: "" }]);
     };
@@ -330,6 +420,7 @@ const OnboardingFormPage = () => {
         setAdditionalDocs((prev) => prev.filter((_, i) => i !== index));
     };
 
+    // ------------------- 渲染 -------------------
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
             <div className="flex flex-1 p-4">
@@ -365,7 +456,6 @@ const OnboardingFormPage = () => {
                         >
                             4. References & Emergency
                         </li>
-                        {/* 新增第 5 步 */}
                         <li
                             className={`p-3 rounded ${
                                 currentStep === 5 ? "bg-blue-100 font-bold" : "bg-gray-100"
@@ -678,8 +768,7 @@ const OnboardingFormPage = () => {
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Date of Birth{" "}
-                                                <span className="text-red-500">*</span>
+                                                Date of Birth <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="date"
@@ -710,8 +799,7 @@ const OnboardingFormPage = () => {
 
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Are you a U.S. Citizen?{" "}
-                                                <span className="text-red-500">*</span>
+                                                Are you a U.S. Citizen? <span className="text-red-500">*</span>
                                             </label>
                                             <select
                                                 name="citizen"
@@ -729,8 +817,7 @@ const OnboardingFormPage = () => {
                                             <>
                                                 <div>
                                                     <label className="block mb-2 font-medium">
-                                                        Visa Type{" "}
-                                                        <span className="text-red-500">*</span>
+                                                        Visa Type <span className="text-red-500">*</span>
                                                     </label>
                                                     <input
                                                         type="text"
@@ -804,9 +891,7 @@ const OnboardingFormPage = () => {
                                             />
                                             {formData.driverLicenseFile && (
                                                 <div className="mt-2">
-                                                    {renderFilePreview(
-                                                        formData.driverLicenseFile
-                                                    )}
+                                                    {renderFilePreview(formData.driverLicenseFile)}
                                                 </div>
                                             )}
                                             <p className="text-sm text-gray-500 mt-1">

@@ -7,7 +7,7 @@ const OnboardingDocumentsPage = () => {
     const navigate = useNavigate();
 
     const [documents, setDocuments] = useState([]);
-    const [application, setApplication] = useState(null); // null 表示还没创建/或未获取到
+    const [application, setApplication] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const [file, setFile] = useState(null);
@@ -16,7 +16,7 @@ const OnboardingDocumentsPage = () => {
 
     const employeeId = user?.employeeId;
 
-    // 1) 加载 digital_document & application
+    // ------------------- Load digitad_document and application -------------------
     const fetchDocuments = async () => {
         const res = await fetch(`http://localhost:8082/documents/employee/${employeeId}`, {
             headers: {
@@ -36,7 +36,7 @@ const OnboardingDocumentsPage = () => {
         if (res.ok) {
             return await res.json(); // { status: PENDING/REJECTED/APPROVED/DRAFT, ... }
         }
-        // 若 404 => 无记录
+
         return null;
     };
 
@@ -54,7 +54,7 @@ const OnboardingDocumentsPage = () => {
             .finally(() => setLoading(false));
     }, [employeeId]);
 
-    // 2) 上传文件 => employee-service => S3 => digital_document
+    // ------------------- Upload files => employee-service => S3 => digital_document -------------------
     const handleUpload = async (e) => {
         e.preventDefault();
         if (!file) {
@@ -67,7 +67,7 @@ const OnboardingDocumentsPage = () => {
         }
         setError("");
         try {
-            // 2a) 上传到 employee-service => S3
+            // 1) Upload to employee-service => S3
             const formData = new FormData();
             formData.append("file", file);
 
@@ -84,7 +84,7 @@ const OnboardingDocumentsPage = () => {
             const uploadData = await uploadRes.json();
             const fileUrl = uploadData.fileUrl;
 
-            // 2b) 再插入 digital_document
+            // 2) Insert digitad_document again
             const docBody = {
                 employeeId,
                 title,
@@ -103,7 +103,6 @@ const OnboardingDocumentsPage = () => {
                 throw new Error(await docRes.text());
             }
 
-            // 刷新
             const updatedDocs = await fetchDocuments();
             setDocuments(updatedDocs);
             setFile(null);
@@ -113,19 +112,19 @@ const OnboardingDocumentsPage = () => {
         }
     };
 
-    // 3) 点击“Submit All” => 如果还没有 application => POST => status=PENDING；如果是 DRAFT 或 REJECTED => PUT => status=PENDING
+    // ------------------- Click 'Submit All'=>Submit the entire Onboarding=>PENDING -------------------
     const handleSubmitAll = async () => {
         try {
             let url = "http://localhost:8082/applications";
             let method = "POST";
 
             if (application) {
-                // 已有记录
+
                 if (application.status === "PENDING" || application.status === "APPROVED") {
                     setError("Application is already PENDING or APPROVED. Can't resubmit.");
                     return;
                 } else if (application.status === "REJECTED" || application.status === "DRAFT") {
-                    // 更新为 PENDING
+
                     url = `http://localhost:8082/applications/employee/${employeeId}`;
                     method = "PUT";
                 }
@@ -148,7 +147,7 @@ const OnboardingDocumentsPage = () => {
                 throw new Error(await res.text());
             }
 
-            // 提交成功 => 回 /onboarding => 显示 PENDING
+            // Submission successful=>Return/onboarding=>PENDING displayed
             navigate("/onboarding");
         } catch (err) {
             setError(err.message);
@@ -159,13 +158,14 @@ const OnboardingDocumentsPage = () => {
         return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
     }
 
-    // 4) 判断只读或可编辑
-    // 根据需求：REJECTED => 可编辑；其他情况(DRAFT/PENDING/APPROVED/无记录) => 只读
+    // ------------------- Determine whether it is read-only or editable -------------------
+    // According to requirements: REJECTED or DRAFT=>editable; Other situations (PENDING/APPROVED/no record)=>Read only
     let readOnly = true;
-    if (application && application.status === "REJECTED") {
+    if (application && (application.status === "REJECTED" || application.status === "DRAFT")) {
         readOnly = false;
     }
 
+    // ------------------- Rendering -------------------
     return (
         <div className="min-h-screen bg-gray-100 p-4">
             <div className="max-w-3xl mx-auto bg-white p-6 rounded shadow">
@@ -198,7 +198,7 @@ const OnboardingDocumentsPage = () => {
                     </ul>
                 )}
 
-                {/* 如果是可编辑(REJECTED)才显示上传表单 */}
+                {/* If editable (i.e. DRAFT or REJECTED), display upload form */}
                 {!readOnly && (
                     <form onSubmit={handleUpload} className="mb-4">
                         <label className="block mb-2 font-medium">Document Title</label>
@@ -226,7 +226,7 @@ const OnboardingDocumentsPage = () => {
                     </form>
                 )}
 
-                {/* “Submit All” 按钮：只有在 DRAFT 或 REJECTED 状态才出现 */}
+                {/* Submit All button: only appears in DRAFT or REJECTED state */}
                 {(!application || application.status === "DRAFT" || application.status === "REJECTED") && (
                     <div className="text-center">
                         <button
@@ -238,7 +238,6 @@ const OnboardingDocumentsPage = () => {
                     </div>
                 )}
 
-                {/* 只读情况下的一些提示 */}
                 {application && application.status === "PENDING" && (
                     <div className="text-center mt-4">
                         <p className="text-gray-700">
@@ -256,9 +255,23 @@ const OnboardingDocumentsPage = () => {
                 {application && application.status === "DRAFT" && (
                     <div className="text-center mt-4">
                         <p className="text-gray-700">
-                            Your application is in DRAFT status. Please review your documents and
-                            click "Submit All" when ready.
+                            Your application is in DRAFT status. You can upload or edit documents
+                            before submitting all.
                         </p>
+                    </div>
+                )}
+                {application && application.status === "REJECTED" && (
+                    <div className="mt-4">
+                        <p className="text-red-600">
+                            Your application is REJECTED. Please fix your personal information or
+                            upload missing documents.
+                        </p>
+                        <button
+                            onClick={() => navigate("/onboarding/form")}
+                            className="mt-2 px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                        >
+                            Edit Personal Info
+                        </button>
                     </div>
                 )}
                 {!application && (
