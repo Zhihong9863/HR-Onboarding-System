@@ -29,7 +29,14 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 
                     // Allow unconditional access to/employees and their sub paths (for testing purposes)
-                    auth.requestMatchers("/employees", "/employees/**").permitAll();
+                    auth.requestMatchers(
+                            "/swagger-ui/**",        // Swagger UI
+                            "/swagger-ui.html",      // Swagger UI HTML page
+                            "/v3/api-docs/**",       // OpenAPI JSON docs
+                            "/v3/api-docs",         // OpenAPI base endpoint
+                            "/webjars/**",// Required for Swagger UI assets
+                            "/employees",
+                            "/employees/**").permitAll();
 
                     // Only other paths require authentication
                     auth.anyRequest().authenticated();

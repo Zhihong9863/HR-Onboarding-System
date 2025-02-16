@@ -3,6 +3,8 @@ import { Button, Collapse, List, Modal, Form, Input, Popconfirm } from 'antd';
 
 const { Panel } = Collapse;
 
+const credentials = btoa(`admin:admin`);
+
 const HRPage = () => {
     const [landlords, setLandlords] = useState([
         {
@@ -17,6 +19,11 @@ const HRPage = () => {
                     address: '123 Main St, NY',
                     maxOccupant: 4,
                     currentResidents: 0,
+                    beds: 0,
+                    tables: 0,
+                    mattresses: 0,
+                    chairs: 0,
+                    employees: [],
                     facilities: [
                         {
                             id: 1,
@@ -38,9 +45,9 @@ const HRPage = () => {
                                             createDate: '2025-02-11T00:46:35',
                                             createdBy: 'Alice Smith'
                                         }
-                                    ]
+                                    ].sort((a, b) => new Date(b.createDate) - new Date(a.createDate))
                                 }
-                            ]
+                            ].sort((a, b) => new Date(b.createDate) - new Date(a.createDate))
                         }
                     ]
                 }
@@ -48,12 +55,28 @@ const HRPage = () => {
         }
     ]);
 
+    useEffect(() => {
+        fetch('http://localhost:8080/houses/landlord',
+            {headers: {
+                "Authorization": `Basic ${credentials}`,
+                "Content-Type": "application/json"
+            }})
+            .then(response => response.json())
+            .then(data => setLandlords(data))
+            .catch(error => console.error('Error fetching landlords:', error));
+    }, []);
+
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [isHouseModalVisible, setIsHouseModalVisible] = useState(false);
+    const [isFacilityModalVisible, setIsFacilityModalVisible] = useState(false);
+    const [selectedLandlordId, setSelectedLandlordId] = useState(null);
+    const [selectedHouseId, setSelectedHouseId] = useState(null);
     const [newLandlord, setNewLandlord] = useState({ firstName: '', lastName: '', email: '', cellPhone: '', houses: [] });
     const [newHouse, setNewHouse] = useState({ address: '', maxOccupant: '' });
+    const [newFacility, setNewFacility] = useState({ type: '', description: '', quantity: '' });
     const [form] = Form.useForm();
     const [houseForm] = Form.useForm();
+    const [facilityForm] = Form.useForm();
 
     const addLandlord = () => {
         setLandlords([...landlords, { id: Date.now(), ...newLandlord }]);
@@ -62,61 +85,114 @@ const HRPage = () => {
         form.resetFields();
     };
 
-    const addHouse = (landlordId) => {
+    const addHouse = () => {
+        if (selectedLandlordId !== null) {
+            setLandlords(prevLandlords => prevLandlords.map(landlord =>
+                landlord.id === selectedLandlordId
+                    ? { ...landlord, houses: [...landlord.houses, { id: Date.now(), ...newHouse, currentResidents: 0, facilities: [] }] }
+                    : landlord
+            ));
+            setIsHouseModalVisible(false);
+            setNewHouse({ address: '', maxOccupant: '' });
+            houseForm.resetFields();
+        }
+    };
+
+    const deleteHouse = (landlordId, houseId) => {
         setLandlords(prevLandlords => prevLandlords.map(landlord =>
             landlord.id === landlordId
-                ? { ...landlord, houses: [...landlord.houses, { id: Date.now(), ...newHouse, currentResidents: 0, facilities: [] }] }
+                ? { ...landlord, houses: landlord.houses.filter(house => house.id !== houseId) }
                 : landlord
         ));
-        setIsHouseModalVisible(false);
-        setNewHouse({ address: '', maxOccupant: '' });
-        houseForm.resetFields();
+    };
+
+    const addFacility = () => {
+        if (selectedHouseId !== null) {
+            setLandlords(prevLandlords => prevLandlords.map(landlord => ({
+                ...landlord,
+                houses: landlord.houses.map(house =>
+                    house.id === selectedHouseId
+                        ? { ...house, facilities: [...house.facilities, { id: Date.now(), ...newFacility }] }
+                        : house
+                )
+            })));
+            setIsFacilityModalVisible(false);
+            setNewFacility({ type: '', description: '', quantity: 1 });
+        }
     };
 
     return (
-        <div>
-            <h2>Landlords</h2>
-            <Collapse accordion>
+        <div className="p-6 bg-gray-100 min-h-screen">
+            <h2 className="text-xl font-bold mb-4">Landlords</h2>
+            <Collapse accordion className="bg-white rounded shadow">
                 {landlords.map((landlord) => (
-                    <Panel header={<span style={{ color: 'white' }}>{landlord.firstName} {landlord.lastName}</span>} key={landlord.id}>
-                        <p>Email: {landlord.email}</p>
-                        <p>Phone: {landlord.cellPhone}</p>
-                        <h3>Houses</h3>
-                        <Collapse>
+                    <Panel header={<span className="text-lg font-semibold text-blue-600">{landlord.firstName} {landlord.lastName}</span>} key={landlord.id}>
+                        <p className="text-gray-700">Email: {landlord.email}</p>
+                        <p className="text-gray-700">Phone: {landlord.cellPhone}</p>
+                        <h3 className="text-lg font-semibold mt-4">Houses</h3>
+                        <Collapse className="bg-gray-50 rounded">
                             {landlord.houses.map((house) => (
-                                <Panel header={<span style={{ color: 'black' }}>Address: {house.address}</span>} key={house.id}>
+                                <Panel
+                                    header={<span className="text-lg font-medium text-green-600">{house.address}</span>}
+                                    key={house.id}>
                                     <p><strong>Address:</strong> {house.address}</p>
                                     <p><strong>Number of Current Residents:</strong> {house.currentResidents}</p>
-                                    <h4>Facilities</h4>
-                                    <List
-                                        dataSource={house.facilities}
-                                        renderItem={(facility) => (
-                                            <List.Item>
-                                                {facility.type}: {facility.description} (x{facility.quantity})
-                                            </List.Item>
-                                        )}
-                                    />
-                                    <Popconfirm title="Sure to delete?" onConfirm={() => console.log('Delete house', house.id)}>
-                                        <Button type="danger">Delete</Button>
+                                    <p><strong>Number of beds:</strong> {house.beds}</p>
+                                    <p><strong>Number of mattresses:</strong> {house.mattresses}</p>
+                                    <p><strong>Number of tables:</strong> {house.tables}</p>
+                                    <p><strong>Number of chairs:</strong> {house.chairs}</p>
+                                    <Button onClick={() => {setSelectedHouseId(house.id);setIsFacilityModalVisible(true);}} type="default" className="mt-2">
+                                        Add Facility
+                                    </Button>
+                                    <h4 className="text-lg font-semibold mt-4">Facilities</h4>
+                                    <Collapse className="bg-gray-50 rounded">
+                                        {house.facilities.map((facility) => (
+                                            <Panel header={<span
+                                                className="text-md font-medium text-yellow-600">{facility.type}</span>}
+                                                   key={facility.id}>
+                                                <p><strong>Description:</strong> {facility.description}</p>
+                                                <p><strong>Quantity:</strong> {facility.quantity}</p>
+                                                <h5 className="text-lg font-semibold mt-4">Facility report</h5>
+                                                <Collapse className="bg-gray-50 rounded">
+                                                    {facility.facilityReports.map((report) => (
+                                                        <Panel header={<span
+                                                            className="text-md font-medium text-red-600">{report.title}</span>}
+                                                               key={report.id}>
+                                                            <p><strong>Description:</strong> {report.description}</p>
+                                                            <p><strong>Status:</strong> {report.status}</p>
+                                                            <p><strong>Date:</strong> {new Date(report.createDate).toLocaleString()}</p>
+                                                            <h5 className="text-lg font-semibold mt-4">Comments</h5>
+                                                            <Collapse className="bg-gray-50 rounded">
+                                                                {report.reportDetails.map((detail) => (
+                                                                    <Panel header={<span
+                                                                        className="text-md font-medium text-purple-600">{detail.createdBy}</span>}
+                                                                           key={detail.id}>
+                                                                        <p><strong>Comment:</strong> {detail.comment}</p>
+                                                                        <p><strong>Date:</strong> {new Date(detail.createDate).toLocaleString()}</p>
+                                                                        <p><strong>Who:</strong> {detail.employeeId}</p>
+                                                                    </Panel>
+                                                                ))}
+                                                            </Collapse>
+                                                        </Panel>
+                                                    ))}
+                                                </Collapse>
+                                            </Panel>
+                                        ))}
+                                    </Collapse>
+                                    <Popconfirm title="Sure to delete?"
+                                                onConfirm={() => deleteHouse(landlord.id, house.id)}>
+                                        <Button type="danger" className="mt-2">Delete house</Button>
                                     </Popconfirm>
                                 </Panel>
                             ))}
                         </Collapse>
-                        <Button onClick={() => setIsHouseModalVisible(true)}>Add a House</Button>
-                        <Modal title="Add New House" visible={isHouseModalVisible} onOk={() => addHouse(landlord.id)} onCancel={() => setIsHouseModalVisible(false)}>
-                            <Form layout="vertical" form={houseForm}>
-                                <Form.Item label="Address" name="address">
-                                    <Input onChange={(e) => setNewHouse({ ...newHouse, address: e.target.value })} />
-                                </Form.Item>
-                                <Form.Item label="Max Occupant" name="maxOccupant">
-                                    <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, maxOccupant: e.target.value })} />
-                                </Form.Item>
-                            </Form>
-                        </Modal>
+                        <Button onClick={() => { setSelectedLandlordId(landlord.id); setIsHouseModalVisible(true); }} type="default" className="mt-2">
+                            Add a House
+                        </Button>
                     </Panel>
                 ))}
             </Collapse>
-            <Button onClick={() => setIsModalVisible(true)} type="primary" style={{ marginTop: 16 }}>
+            <Button onClick={() => setIsModalVisible(true)} type="primary" className="mt-4">
                 Add a Landlord
             </Button>
             <Modal title="Add New Landlord" visible={isModalVisible} onOk={addLandlord} onCancel={() => setIsModalVisible(false)}>
@@ -133,6 +209,29 @@ const HRPage = () => {
                     <Form.Item label="Phone" name="cellPhone">
                         <Input onChange={(e) => setNewLandlord({ ...newLandlord, cellPhone: e.target.value })} />
                     </Form.Item>
+                </Form>
+            </Modal>
+            <Modal title="Add New House" visible={isHouseModalVisible} onOk={addHouse} onCancel={() => setIsHouseModalVisible(false)}>
+                <Form layout="vertical" form={houseForm}>
+                    <Form.Item label="Address" name="address">
+                        <Input onChange={(e) => setNewHouse({ ...newHouse, address: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Max Occupant" name="maxOccupant">
+                        <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, maxOccupant: e.target.value })} />
+                    </Form.Item>
+                </Form>
+            </Modal>
+            <Modal title="Add New facility" visible={isFacilityModalVisible} onOk={addFacility} onCancel={() => setIsFacilityModalVisible(false)}>
+                <Form layout="vertical" form={facilityForm}>
+                    <Form.Item label="Type" name="type">
+                        <Input onChange={(e) => setNewFacility({ ...newFacility, type: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Description" name="description">
+                        <Input onChange={(e) => setNewFacility({ ...newFacility, description: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Quantity" name="quantity">
+                        <Input type="number" onChange={(e) => setNewFacility({ ...newFacility, quantity: e.target.value })} />
+                   </Form.Item>
                 </Form>
             </Modal>
         </div>

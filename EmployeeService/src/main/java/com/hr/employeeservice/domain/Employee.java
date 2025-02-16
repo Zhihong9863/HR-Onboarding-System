@@ -19,7 +19,7 @@ public class Employee {
   private String id;
 
   @Field("UserID")
-  private UUID userId;
+  private String userId;
 
   @Field("FirstName")
   private String firstName;

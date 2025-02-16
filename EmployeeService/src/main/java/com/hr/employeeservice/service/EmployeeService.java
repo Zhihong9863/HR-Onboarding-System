@@ -144,8 +144,8 @@ public class EmployeeService {
   /**
    * Search for roommates under the same HouseID
    */
-  public List<EmployeeNamePhoneDTO> getRoommates(String houseId) {
-    return employeeRepository.findRoommatesByHouseId(houseId);
+  public List<Employee> getRoommates(String houseId) {
+    return employeeRepository.findEmployeesByHouseId(houseId);
   }
 
   public Optional<Employee> getEmployeeByUserId(String userIdStr) {

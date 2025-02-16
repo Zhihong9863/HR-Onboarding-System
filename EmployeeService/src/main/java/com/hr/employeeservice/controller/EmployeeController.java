@@ -77,7 +77,7 @@ public class EmployeeController {
     })
     @GetMapping("/roommate/{houseId}")
     public ResponseEntity<?> getEmployeeByHouseId(@PathVariable String houseId) {
-        List<EmployeeNamePhoneDTO> roommates = employeeService.getRoommates(houseId);
+        List<Employee> roommates = employeeService.getRoommates(houseId);
         if (roommates.isEmpty()) {
             return ResponseEntity.status(404).body("Roommate not found");
         }

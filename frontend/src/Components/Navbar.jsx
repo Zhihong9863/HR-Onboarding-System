@@ -23,7 +23,7 @@ const Navbar = () => {
                                     Home
                                 </Link>
                             )}
-                            <li><Link to="/HR_housing" style={styles.link}>HR_housing</Link></li>
+                            <li><Link to="/HR_housing" >HR_housing</Link></li>
                             <Link to="/housing" className="text-white hover:underline">
                                 Housing
                             </Link>

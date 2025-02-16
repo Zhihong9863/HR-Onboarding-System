@@ -16,6 +16,5 @@ public interface EmployeeRepository extends MongoRepository<Employee, String> {
   // Use UUID type query to match the userId in the domain
   Optional<Employee> findByUserId(UUID userId);
 
-  @Query(value = "{ 'HouseID': ?0 }", fields = "{ 'PreferredName': 1, 'CellPhone': 1 }")
-  List<EmployeeNamePhoneDTO> findRoommatesByHouseId(String houseId);
+  List<Employee> findEmployeesByHouseId(String houseId);
 }
