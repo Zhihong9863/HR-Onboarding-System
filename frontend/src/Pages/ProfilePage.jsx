@@ -612,28 +612,28 @@ const ProfilePage = () => {
 
             <div className="grid grid-cols-2 gap-4">
 
-                <div>
-                    <label className="block text-sm font-medium">Employment Start Date</label>
-                    <input
-                        type="date"
-                        name="startDate"
-                        value={profile.startDate || ""}
-                        onChange={handleInputChange}
-                        disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
-                    />
-                </div>
-                <div>
-                    <label className="block text-sm font-medium">Employment End Date</label>
-                    <input
-                        type="date"
-                        name="endDate"
-                        value={profile.endDate || ""}
-                        onChange={handleInputChange}
-                        disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
-                    />
-                </div>
+                {/*<div>*/}
+                {/*    <label className="block text-sm font-medium">Employment Start Date</label>*/}
+                {/*    <input*/}
+                {/*        type="date"*/}
+                {/*        name="startDate"*/}
+                {/*        value={profile.startDate || ""}*/}
+                {/*        onChange={handleInputChange}*/}
+                {/*        disabled={!editState.employment}*/}
+                {/*        className="w-full border p-2 rounded"*/}
+                {/*    />*/}
+                {/*</div>*/}
+                {/*<div>*/}
+                {/*    <label className="block text-sm font-medium">Employment End Date</label>*/}
+                {/*    <input*/}
+                {/*        type="date"*/}
+                {/*        name="endDate"*/}
+                {/*        value={profile.endDate || ""}*/}
+                {/*        onChange={handleInputChange}*/}
+                {/*        disabled={!editState.employment}*/}
+                {/*        className="w-full border p-2 rounded"*/}
+                {/*    />*/}
+                {/*</div>*/}
                 <div className="col-span-2">
                     <label className="block text-sm font-medium">House ID</label>
                     <input
