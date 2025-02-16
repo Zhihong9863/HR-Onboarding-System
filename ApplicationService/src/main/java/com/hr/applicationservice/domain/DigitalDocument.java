@@ -14,7 +14,6 @@ public class DigitalDocument {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Added employee_id field to link document with an employee
     @Column(name = "employee_id", nullable = false, length = 255)
     private String employeeId;
 
@@ -24,7 +23,8 @@ public class DigitalDocument {
     @Column(name = "is_required")
     private Boolean isRequired;
 
-    @Column(name = "path")
+    // 改为 TEXT 或者指定更大 length
+    @Column(name = "path", columnDefinition = "TEXT")
     private String path;
 
     @Column(name = "description", length = 1024)

@@ -1,4 +1,3 @@
-// src/Pages/OnboardingFormPage.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -45,13 +44,16 @@ const OnboardingFormPage = () => {
         emergencyRelationship: "",
     });
 
+    // 新增：用于存储用户在第 5 步上传的额外文件
+    const [additionalDocs, setAdditionalDocs] = useState([]);
+
     const [currentStep, setCurrentStep] = useState(1);
     const [error, setError] = useState("");
     const [ssnError, setSsnError] = useState("");
     const navigate = useNavigate();
     const { user } = useAuth();
 
-    // 1) On mount, ensure there's a MongoDB record for this user
+    // 1) 进入页面时，确保 MongoDB 里有这个 Employee 记录
     useEffect(() => {
         if (user && user.employeeId) {
             fetch(`http://localhost:8081/employees/init/${user.employeeId}`, {
@@ -68,13 +70,13 @@ const OnboardingFormPage = () => {
         }
     }, [user]);
 
-    // 2) Validate SSN
+    // 2) 验证 SSN
     const validateSSN = (value) => {
         const regex = /^\d{3}-\d{2}-\d{4}$/;
         return regex.test(value);
     };
 
-    // 3) Handle file upload -> employee-service -> returns presigned URL
+    // 3) 上传文件到 employee-service => S3
     const uploadFile = async (fieldName, file) => {
         const fileData = new FormData();
         fileData.append("file", file);
@@ -93,7 +95,7 @@ const OnboardingFormPage = () => {
                 throw new Error("File upload failed");
             }
             const data = await res.json();
-            // data.fileUrl is the presigned URL
+            // data.fileUrl 是 S3 的 presigned URL
             setFormData((prev) => ({ ...prev, [fieldName]: data.fileUrl }));
         } catch (err) {
             console.error("Upload failed:", err);
@@ -101,7 +103,40 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // 4) General change handler
+    // 3a) 专门上传“Additional Documents”里用户选取的文件
+    const uploadAdditionalFile = async (index, file) => {
+        try {
+            const fileData = new FormData();
+            fileData.append("file", file);
+
+            const res = await fetch(
+                `http://localhost:8081/employees/upload/${user.employeeId}`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                    },
+                    body: fileData,
+                }
+            );
+            if (!res.ok) {
+                throw new Error("File upload failed");
+            }
+            const data = await res.json();
+            const fileUrl = data.fileUrl;
+
+            setAdditionalDocs((prevDocs) => {
+                const newDocs = [...prevDocs];
+                newDocs[index] = { ...newDocs[index], fileUrl };
+                return newDocs;
+            });
+        } catch (err) {
+            console.error("Upload failed:", err);
+            setError("File upload error. Please try again.");
+        }
+    };
+
+    // 4) 普通输入框 + 文件输入框 的 onChange
     const handleChange = async (e) => {
         const { name, value, type, files } = e.target;
         if (type === "file" && files && files[0]) {
@@ -119,20 +154,28 @@ const OnboardingFormPage = () => {
         setError("");
     };
 
-    // 5) Step controls
+    // 处理 Additional Documents 的文件输入
+    const handleAdditionalDocFileChange = (index, e) => {
+        const file = e.target.files[0];
+        if (file) {
+            uploadAdditionalFile(index, file);
+        }
+    };
+
+    // 5) 多步表单控件
     const handleNext = () => setCurrentStep((prev) => prev + 1);
     const handlePrevious = () => setCurrentStep((prev) => prev - 1);
 
-    // 6) Save draft (front-end demo)
+    // 6) 保存草稿 (演示用)
     const handleSaveDraft = () => {
-        console.log("Saving draft data:", formData);
+        console.log("Saving draft data:", formData, additionalDocs);
         alert("Draft saved (front-end demo only).");
     };
 
-    // 7) Submit entire form
+    // 7) 最终提交：更新 Employee + 创建 Application(DRAFT) + 必需文件 => /onboarding
     const handleSubmit = async (e) => {
         e.preventDefault();
-        // Basic required checks
+        // 基础必填校验
         if (!formData.firstName || !formData.lastName || !formData.preferredName) {
             setError("Please fill in all required fields.");
             return;
@@ -143,7 +186,7 @@ const OnboardingFormPage = () => {
         }
 
         try {
-            // 7a) Update Employee in MongoDB
+            // 7a) 先更新 MongoDB 里的 Employee
             const employeeToUpdate = {
                 firstName: formData.firstName,
                 lastName: formData.lastName,
@@ -153,7 +196,7 @@ const OnboardingFormPage = () => {
                 alternatePhone: formData.workPhone,
                 gender: formData.gender,
                 ssn: formData.ssn,
-                // etc. if you want more fields
+                // ... 你想要的其他字段
             };
 
             const empUpdateRes = await fetch(
@@ -172,7 +215,7 @@ const OnboardingFormPage = () => {
                 throw new Error("Failed to update employee record: " + errMsg);
             }
 
-            // 7b) Create or update Onboarding application in MySQL
+            // 7b) 创建 (或更新) Application => 状态=DRAFT
             const appResponse = await fetch("http://localhost:8082/applications", {
                 method: "POST",
                 headers: {
@@ -183,23 +226,71 @@ const OnboardingFormPage = () => {
                     employeeId: user ? user.employeeId : "unknown",
                     comment: "Initial onboarding application submission",
                     applicationType: "Onboarding",
-                    data: formData, // optional
+                    status: "DRAFT", // 明确指定状态为 DRAFT
+                    data: formData, // 可选
                 }),
             });
-
             if (!appResponse.ok) {
                 const errMsg = await appResponse.text();
                 throw new Error(errMsg);
             }
 
-            // 7c) If success, navigate to OnboardingHomePage
+            // 7c) 如果表单中已经上传了“驾驶执照文件”，则在 digital_document 表插一条
+            if (formData.driverLicenseFile) {
+                const docBody = {
+                    employeeId: user.employeeId,
+                    title: "Driver License",
+                    path: formData.driverLicenseFile,
+                    description: "Uploaded from OnboardingFormPage",
+                };
+                const docRes = await fetch("http://localhost:8082/documents", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                    },
+                    body: JSON.stringify(docBody),
+                });
+                if (!docRes.ok) {
+                    const errMsg = await docRes.text();
+                    throw new Error("Failed to create digital_document: " + errMsg);
+                }
+            }
+
+            // 7c+) 如果用户在第 5 步上传了额外文件，也一并插入到 digital_document
+            for (const doc of additionalDocs) {
+                if (doc.fileUrl) {
+                    const docBody = {
+                        employeeId: user.employeeId,
+                        title: "Additional Document",
+                        path: doc.fileUrl,
+                        description: "Uploaded from OnboardingFormPage Step 5",
+                    };
+                    const docRes = await fetch("http://localhost:8082/documents", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                        },
+                        body: JSON.stringify(docBody),
+                    });
+                    if (!docRes.ok) {
+                        const errMsg = await docRes.text();
+                        throw new Error(
+                            "Failed to create digital_document for additional doc: " + errMsg
+                        );
+                    }
+                }
+            }
+
+            // 7d) 提交成功 => 去 OnboardingHomePage => 它会检测到 status=DRAFT => 跳去 Documents (只读)
             navigate("/onboarding");
         } catch (err) {
             setError(err.message);
         }
     };
 
-    // 8) File preview helper
+    // 8) 文件预览
     const renderFilePreview = (fileUrl) => {
         if (!fileUrl) return null;
         const lowerUrl = fileUrl.toLowerCase();
@@ -217,7 +308,7 @@ const OnboardingFormPage = () => {
                 />
             );
         }
-        // for pdf/doc/docx, just show link
+        // pdf/doc/docx => 链接
         return (
             <a
                 href={fileUrl}
@@ -230,15 +321,21 @@ const OnboardingFormPage = () => {
         );
     };
 
+    // 增加：为“Additional Documents”提供添加/删除功能
+    const handleAddAdditionalDoc = () => {
+        setAdditionalDocs((prev) => [...prev, { fileUrl: "" }]);
+    };
+
+    const handleRemoveAdditionalDoc = (index) => {
+        setAdditionalDocs((prev) => prev.filter((_, i) => i !== index));
+    };
+
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
-            {/* Main container */}
             <div className="flex flex-1 p-4">
-                {/* Left side: Steps navigation */}
+                {/* 左侧 Steps */}
                 <div className="hidden md:block w-1/4 p-6 bg-white rounded-lg shadow-lg">
-                    <h2 className="text-2xl font-bold mb-4 text-blue-700">
-                        Onboarding Steps
-                    </h2>
+                    <h2 className="text-2xl font-bold mb-4 text-blue-700">Onboarding Steps</h2>
                     <ol className="space-y-3">
                         <li
                             className={`p-3 rounded ${
@@ -268,10 +365,18 @@ const OnboardingFormPage = () => {
                         >
                             4. References & Emergency
                         </li>
+                        {/* 新增第 5 步 */}
+                        <li
+                            className={`p-3 rounded ${
+                                currentStep === 5 ? "bg-blue-100 font-bold" : "bg-gray-100"
+                            }`}
+                        >
+                            5. Additional Documents
+                        </li>
                     </ol>
                 </div>
 
-                {/* Right side: Form content */}
+                {/* 右侧内容 */}
                 <div className="flex-1 p-4 md:p-8">
                     <div className="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-xl">
                         <h2 className="text-3xl font-bold text-center text-blue-700 mb-6">
@@ -441,7 +546,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Cell Phone</label>
+                                            <label className="block mb-2 font-medium">
+                                                Cell Phone
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="cellPhone"
@@ -451,7 +558,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Work Phone</label>
+                                            <label className="block mb-2 font-medium">
+                                                Work Phone
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="workPhone"
@@ -510,7 +619,9 @@ const OnboardingFormPage = () => {
                                     </h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
-                                            <label className="block mb-2 font-medium">Car Make</label>
+                                            <label className="block mb-2 font-medium">
+                                                Car Make
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="carMake"
@@ -520,7 +631,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Car Model</label>
+                                            <label className="block mb-2 font-medium">
+                                                Car Model
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="carModel"
@@ -530,7 +643,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Car Color</label>
+                                            <label className="block mb-2 font-medium">
+                                                Car Color
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="carColor"
@@ -539,6 +654,7 @@ const OnboardingFormPage = () => {
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                                             />
                                         </div>
+
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 SSN <span className="text-red-500">*</span>
@@ -555,12 +671,15 @@ const OnboardingFormPage = () => {
                                                 required
                                             />
                                             {ssnError && (
-                                                <p className="text-red-600 text-sm mt-1">{ssnError}</p>
+                                                <p className="text-red-600 text-sm mt-1">
+                                                    {ssnError}
+                                                </p>
                                             )}
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Date of Birth <span className="text-red-500">*</span>
+                                                Date of Birth{" "}
+                                                <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="date"
@@ -588,6 +707,7 @@ const OnboardingFormPage = () => {
                                                 <option value="Other">Other</option>
                                             </select>
                                         </div>
+
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Are you a U.S. Citizen?{" "}
@@ -609,7 +729,8 @@ const OnboardingFormPage = () => {
                                             <>
                                                 <div>
                                                     <label className="block mb-2 font-medium">
-                                                        Visa Type <span className="text-red-500">*</span>
+                                                        Visa Type{" "}
+                                                        <span className="text-red-500">*</span>
                                                     </label>
                                                     <input
                                                         type="text"
@@ -646,6 +767,7 @@ const OnboardingFormPage = () => {
                                                 </div>
                                             </>
                                         )}
+
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Driver License Number
@@ -682,7 +804,9 @@ const OnboardingFormPage = () => {
                                             />
                                             {formData.driverLicenseFile && (
                                                 <div className="mt-2">
-                                                    {renderFilePreview(formData.driverLicenseFile)}
+                                                    {renderFilePreview(
+                                                        formData.driverLicenseFile
+                                                    )}
                                                 </div>
                                             )}
                                             <p className="text-sm text-gray-500 mt-1">
@@ -726,6 +850,7 @@ const OnboardingFormPage = () => {
                                         References &amp; Emergency Contact
                                     </h3>
                                     <div className="grid grid-cols-1 gap-6 mb-6">
+                                        {/* 参考人 */}
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Reference First Name
@@ -798,6 +923,8 @@ const OnboardingFormPage = () => {
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                                             />
                                         </div>
+
+                                        {/* 紧急联系人 */}
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Emergency First Name
@@ -871,6 +998,83 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                     </div>
+
+                                    <div className="flex justify-between">
+                                        <button
+                                            type="button"
+                                            onClick={handlePrevious}
+                                            className="px-6 py-3 bg-gray-300 text-gray-800 rounded hover:bg-gray-400"
+                                        >
+                                            Previous
+                                        </button>
+                                        <div className="space-x-4">
+                                            <button
+                                                type="button"
+                                                onClick={handleSaveDraft}
+                                                className="px-6 py-3 bg-gray-300 text-gray-800 rounded hover:bg-gray-400"
+                                            >
+                                                Save Draft
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleNext}
+                                                className="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700"
+                                            >
+                                                Next
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Step 5: Additional Documents */}
+                            {currentStep === 5 && (
+                                <div>
+                                    <h3 className="text-2xl font-semibold mb-4">
+                                        Additional Documents
+                                    </h3>
+                                    <p className="mb-4 text-gray-600">
+                                        If you have any additional documents you want to upload, you
+                                        can add them here.
+                                    </p>
+
+                                    {additionalDocs.map((doc, index) => (
+                                        <div
+                                            key={index}
+                                            className="mb-4 border p-4 rounded relative"
+                                        >
+                                            <label className="block mb-2 font-medium">
+                                                File #{index + 1}
+                                            </label>
+                                            <input
+                                                type="file"
+                                                onChange={(e) =>
+                                                    handleAdditionalDocFileChange(index, e)
+                                                }
+                                                className="w-full p-2 border rounded"
+                                            />
+                                            {doc.fileUrl && (
+                                                <div className="mt-2">
+                                                    {renderFilePreview(doc.fileUrl)}
+                                                </div>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveAdditionalDoc(index)}
+                                                className="absolute top-2 right-2 text-red-500 hover:text-red-700"
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
+                                    ))}
+
+                                    <button
+                                        type="button"
+                                        onClick={handleAddAdditionalDoc}
+                                        className="mb-6 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded"
+                                    >
+                                        + Add Another Document
+                                    </button>
 
                                     <div className="flex justify-between">
                                         <button

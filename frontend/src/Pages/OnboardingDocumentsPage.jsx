@@ -7,45 +7,37 @@ const OnboardingDocumentsPage = () => {
     const navigate = useNavigate();
 
     const [documents, setDocuments] = useState([]);
-    const [applicationStatus, setApplicationStatus] = useState("");
+    const [application, setApplication] = useState(null); // null 表示还没创建/或未获取到
     const [loading, setLoading] = useState(true);
+
     const [file, setFile] = useState(null);
     const [title, setTitle] = useState("");
     const [error, setError] = useState("");
 
     const employeeId = user?.employeeId;
 
-    // Fetch documents from application-service
+    // 1) 加载 digital_document & application
     const fetchDocuments = async () => {
-        try {
-            const res = await fetch(`http://localhost:8082/documents/employee/${employeeId}`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
-                },
-            });
-            if (!res.ok) throw new Error("Failed to fetch documents");
-            const data = await res.json();
-            setDocuments(data);
-        } catch (err) {
-            setError(err.message);
-        }
+        const res = await fetch(`http://localhost:8082/documents/employee/${employeeId}`, {
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+            },
+        });
+        if (!res.ok) throw new Error("Failed to fetch documents");
+        return await res.json();
     };
 
-    // Fetch application status from application-service
-    const fetchApplicationStatus = async () => {
-        try {
-            const res = await fetch(`http://localhost:8082/applications/employee/${employeeId}`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
-                },
-            });
-            if (res.ok) {
-                const appData = await res.json();
-                setApplicationStatus(appData.status);
-            }
-        } catch (err) {
-            console.error("Failed to fetch application status:", err);
+    const fetchApplication = async () => {
+        const res = await fetch(`http://localhost:8082/applications/employee/${employeeId}`, {
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+            },
+        });
+        if (res.ok) {
+            return await res.json(); // { status: PENDING/REJECTED/APPROVED/DRAFT, ... }
         }
+        // 若 404 => 无记录
+        return null;
     };
 
     useEffect(() => {
@@ -53,11 +45,16 @@ const OnboardingDocumentsPage = () => {
             setLoading(false);
             return;
         }
-        Promise.all([fetchDocuments(), fetchApplicationStatus()])
-            .then(() => setLoading(false))
-            .catch(() => setLoading(false));
+        Promise.all([fetchDocuments(), fetchApplication()])
+            .then(([docs, app]) => {
+                setDocuments(docs);
+                setApplication(app); // null if no record
+            })
+            .catch((err) => setError(err.message))
+            .finally(() => setLoading(false));
     }, [employeeId]);
 
+    // 2) 上传文件 => employee-service => S3 => digital_document
     const handleUpload = async (e) => {
         e.preventDefault();
         if (!file) {
@@ -70,9 +67,10 @@ const OnboardingDocumentsPage = () => {
         }
         setError("");
         try {
-            // Upload file to employee-service
+            // 2a) 上传到 employee-service => S3
             const formData = new FormData();
             formData.append("file", file);
+
             const uploadRes = await fetch(`http://localhost:8081/employees/upload/${employeeId}`, {
                 method: "POST",
                 headers: {
@@ -86,12 +84,12 @@ const OnboardingDocumentsPage = () => {
             const uploadData = await uploadRes.json();
             const fileUrl = uploadData.fileUrl;
 
-            // Create document record in application-service
+            // 2b) 再插入 digital_document
             const docBody = {
-                employeeId: employeeId,
+                employeeId,
                 title,
                 path: fileUrl,
-                description: "Uploaded from Documents Page"
+                description: "Uploaded from OnboardingDocumentsPage",
             };
             const docRes = await fetch("http://localhost:8082/documents", {
                 method: "POST",
@@ -104,7 +102,10 @@ const OnboardingDocumentsPage = () => {
             if (!docRes.ok) {
                 throw new Error(await docRes.text());
             }
-            await fetchDocuments();
+
+            // 刷新
+            const updatedDocs = await fetchDocuments();
+            setDocuments(updatedDocs);
             setFile(null);
             setTitle("");
         } catch (err) {
@@ -112,19 +113,42 @@ const OnboardingDocumentsPage = () => {
         }
     };
 
-    // "Submit All" changes status from DRAFT to PENDING
+    // 3) 点击“Submit All” => 如果还没有 application => POST => status=PENDING；如果是 DRAFT 或 REJECTED => PUT => status=PENDING
     const handleSubmitAll = async () => {
         try {
-            const res = await fetch(`http://localhost:8082/applications/employee/${employeeId}/submit-docs`, {
-                method: "PUT",
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+            let url = "http://localhost:8082/applications";
+            let method = "POST";
+
+            if (application) {
+                // 已有记录
+                if (application.status === "PENDING" || application.status === "APPROVED") {
+                    setError("Application is already PENDING or APPROVED. Can't resubmit.");
+                    return;
+                } else if (application.status === "REJECTED" || application.status === "DRAFT") {
+                    // 更新为 PENDING
+                    url = `http://localhost:8082/applications/employee/${employeeId}`;
+                    method = "PUT";
                 }
+            }
+
+            const res = await fetch(url, {
+                method,
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+                body: JSON.stringify({
+                    employeeId,
+                    status: "PENDING",
+                    applicationType: "Onboarding",
+                    comment: "",
+                }),
             });
             if (!res.ok) {
                 throw new Error(await res.text());
             }
-            // After submission, redirect to OnboardingHomePage (which will show pending status)
+
+            // 提交成功 => 回 /onboarding => 显示 PENDING
             navigate("/onboarding");
         } catch (err) {
             setError(err.message);
@@ -133,6 +157,13 @@ const OnboardingDocumentsPage = () => {
 
     if (loading) {
         return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    }
+
+    // 4) 判断只读或可编辑
+    // 根据需求：REJECTED => 可编辑；其他情况(DRAFT/PENDING/APPROVED/无记录) => 只读
+    let readOnly = true;
+    if (application && application.status === "REJECTED") {
+        readOnly = false;
     }
 
     return (
@@ -150,7 +181,9 @@ const OnboardingDocumentsPage = () => {
                             <li key={doc.id} className="mb-2 flex items-center justify-between">
                                 <div>
                                     <span className="font-medium">{doc.title}</span>{" "}
-                                    <span className="text-gray-500 text-sm">({doc.description})</span>
+                                    <span className="text-gray-500 text-sm">
+                                        ({doc.description})
+                                    </span>
                                 </div>
                                 <a
                                     href={doc.path}
@@ -165,7 +198,8 @@ const OnboardingDocumentsPage = () => {
                     </ul>
                 )}
 
-                {applicationStatus === "DRAFT" || applicationStatus === "REJECTED" ? (
+                {/* 如果是可编辑(REJECTED)才显示上传表单 */}
+                {!readOnly && (
                     <form onSubmit={handleUpload} className="mb-4">
                         <label className="block mb-2 font-medium">Document Title</label>
                         <input
@@ -173,7 +207,7 @@ const OnboardingDocumentsPage = () => {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             className="w-full p-2 border rounded mb-4"
-                            placeholder="e.g. Driver License"
+                            placeholder="e.g. Additional doc"
                         />
 
                         <label className="block mb-2 font-medium">Select File</label>
@@ -190,13 +224,10 @@ const OnboardingDocumentsPage = () => {
                             Upload
                         </button>
                     </form>
-                ) : (
-                    <p className="text-gray-700 mb-4 text-center">
-                        Your documents have been submitted and cannot be modified.
-                    </p>
                 )}
 
-                {(applicationStatus === "DRAFT" || applicationStatus === "REJECTED") && (
+                {/* “Submit All” 按钮：只有在 DRAFT 或 REJECTED 状态才出现 */}
+                {(!application || application.status === "DRAFT" || application.status === "REJECTED") && (
                     <div className="text-center">
                         <button
                             onClick={handleSubmitAll}
@@ -207,14 +238,34 @@ const OnboardingDocumentsPage = () => {
                     </div>
                 )}
 
-                {applicationStatus === "PENDING" && (
-                    <div className="text-center">
-                        <button
-                            onClick={() => navigate("/onboarding")}
-                            className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                        >
-                            View Submitted Documents
-                        </button>
+                {/* 只读情况下的一些提示 */}
+                {application && application.status === "PENDING" && (
+                    <div className="text-center mt-4">
+                        <p className="text-gray-700">
+                            Your application is PENDING. Documents are read-only.
+                        </p>
+                    </div>
+                )}
+                {application && application.status === "APPROVED" && (
+                    <div className="text-center mt-4">
+                        <p className="text-gray-700">
+                            Your application is APPROVED. Documents are read-only.
+                        </p>
+                    </div>
+                )}
+                {application && application.status === "DRAFT" && (
+                    <div className="text-center mt-4">
+                        <p className="text-gray-700">
+                            Your application is in DRAFT status. Please review your documents and
+                            click "Submit All" when ready.
+                        </p>
+                    </div>
+                )}
+                {!application && (
+                    <div className="text-center mt-4">
+                        <p className="text-gray-700">
+                            No application record yet. Documents are read-only.
+                        </p>
                     </div>
                 )}
             </div>
