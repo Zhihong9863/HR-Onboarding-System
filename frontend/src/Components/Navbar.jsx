@@ -37,7 +37,7 @@ const Navbar = () => {
                                         Housing
                                     </Link>
 
-                                    <Link to="/HR_housing" >HR_housing</Link>
+                                    <Link to="hr/HR_housing" >HR_housing</Link>
                                 </>
                             ) : (
                                 <>
