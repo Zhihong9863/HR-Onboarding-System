@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { useAuth } from "../context/AuthContext"; // Import useAuth
 
 const VisaStatusPage = () => {
+    const { user } = useAuth(); // Retrieve authenticated user
     const [visaDocuments, setVisaDocuments] = useState([]);
     const [selectedFile, setSelectedFile] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const userId = "2"; // Replace with actual user ID from JWT (if implemented)
+    const userId = user?.employeeId; // Dynamically retrieve employeeId
 
     const visaSteps = [
         { type: "OPT Receipt", message: "Please upload a copy of your OPT EAD" },
@@ -18,8 +20,10 @@ const VisaStatusPage = () => {
     ];
 
     useEffect(() => {
+        if (userId) {
         fetchVisaDocuments();
-    }, []);
+        }
+    }, [userId]);// Run when userId is available
 
     const fetchVisaDocuments = async () => {
         if (!userId) {
