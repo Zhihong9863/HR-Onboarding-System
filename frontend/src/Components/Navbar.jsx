@@ -17,7 +17,6 @@ const Navbar = () => {
                 <Link to="/" className="text-white text-xl font-bold">
                     HR Onboarding
                 </Link>
-
                 <div className="space-x-4 flex items-center">
                     {/* If user is logged in */}
                     {user ? (
@@ -37,6 +36,8 @@ const Navbar = () => {
                                     <Link to="/hr/housing" className="text-white hover:underline">
                                         Housing
                                     </Link>
+
+                                    <Link to="/HR_housing" >HR_housing</Link>
                                 </>
                             ) : (
                                 <>

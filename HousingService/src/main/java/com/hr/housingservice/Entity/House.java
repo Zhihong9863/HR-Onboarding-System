@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -24,6 +26,9 @@ public class House {
     @JsonBackReference
     private Landlord landlord;
 
+    @Transient
+    private Integer landlordId;
+
     @Column(name = "address", nullable = false, length = 255)
     private String address;
 
@@ -32,7 +37,21 @@ public class House {
 
     @OneToMany(mappedBy = "house", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
-    private List<Facility> facilities;
+    private List<Facility> facilities = new ArrayList<>();
 
+    @Transient
+    private List<Employee> employees = new ArrayList<>();
+
+    @Column(name="beds")
+    private Integer beds;
+
+    @Column(name="mattresses")
+    private Integer mattresses;
+
+    @Column(name="tables")
+    private Integer tables;
+
+    @Column(name="chairs")
+    private Integer chairs;
 }
 

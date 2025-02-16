@@ -10,9 +10,13 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class DigitalDocument {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "employee_id", nullable = false)
+    private String employeeId;
 
     @Column(name = "type")
     private String type;
