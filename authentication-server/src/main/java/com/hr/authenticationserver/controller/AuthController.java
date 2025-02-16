@@ -42,8 +42,8 @@ public class AuthController {
     }
 
     @PostMapping("/token/generate")
-    public RegistrationToken generateToken(@RequestParam Long userId, @RequestParam String email) {
-        return registrationTokenService.createToken(userId, email);
+    public RegistrationToken generateToken(@RequestParam String userName, @RequestParam String email) {
+        return registrationTokenService.createToken(userName, email);
     }
 
     @GetMapping("/token/validate")

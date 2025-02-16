@@ -15,6 +15,7 @@ import HiringManagementPage from "./Pages/HiringManagementPage";
 import EmployeeProfilesPage from "./Pages/EmployeeProfilesPage";
 import HousingManagementPage from "./Pages/HousingManagementPage";
 import OnboardingDocumentsPage from "./Pages/OnboardingDocumentsPage";
+import HRPage from "./Pages/hr_housing.jsx"
 
 function ProtectedRoute({ element }) {
     const { user } = useAuth();
@@ -37,6 +38,7 @@ function App() {
                         <Route path="/home" element={<HomePage />} />
                         <Route path="/hr/home" element={<HRRoute element={<HomePageHR />} />} />
                         <Route path="/housing" element={<Housing />} />
+                        <Route path="/HR_housing" element={<HRPage />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegistrationPage />} />
                         <Route path="/onboarding" element={<OnboardingHomePage />} />

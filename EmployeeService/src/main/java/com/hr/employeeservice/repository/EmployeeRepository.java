@@ -16,6 +16,10 @@ public interface EmployeeRepository extends MongoRepository<Employee, String> {
 
   Optional<Employee> findByEmployeeId(String employeeId);
 
-  @Query(value = "{ 'HouseID': ?0 }", fields = "{ 'PreferredName': 1, 'CellPhone': 1 }")
-  List<EmployeeNamePhoneDTO> findRoommatesByHouseId(String houseId);
+  List<Employee> findEmployeesByHouseId(String houseId);
+
+  List<Employee> findByHouseIdIn(List<String> houseIds);
+
+    List<Employee> findByEmployeeIdIn(List<String> employeeIds);
+
 }

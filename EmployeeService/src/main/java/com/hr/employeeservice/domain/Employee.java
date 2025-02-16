@@ -18,6 +18,9 @@ public class Employee {
   @Id
   private String id; // Mongo _id (ObjectId)
 
+  @Field("UserID")
+  private String userId; // Store Cognito sub as string
+
   @Field("employee_id")
   private String employeeId; // Store Cognito sub as a string
 

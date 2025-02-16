@@ -10,7 +10,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class EmployeeService {
@@ -20,6 +22,7 @@ public class EmployeeService {
 
   @Autowired
   private S3Service s3Service;
+
 
   public Optional<Employee> getEmployeeByEmail(String email) {
     return employeeRepository.findByEmail(email);
@@ -41,6 +44,11 @@ public class EmployeeService {
       }
       return emp;
     });
+  }
+
+  public Map<String, String> getEmployeeNamesByIds(List<String> employeeIds) {
+    return employeeRepository.findByEmployeeIdIn(employeeIds).stream()
+            .collect(Collectors.toMap(Employee::getEmployeeId, Employee::getPreferredName));
   }
 
   /**
@@ -66,6 +74,7 @@ public class EmployeeService {
       throw new RuntimeException("Employee not found with employeeId: " + employeeId);
     }
     Employee existing = existingOpt.get();
+
     updatedEmployee.setId(existing.getId());
     updatedEmployee.setEmployeeId(existing.getEmployeeId());
 
@@ -96,19 +105,45 @@ public class EmployeeService {
   }
 
   /**
-   * Upload document.
-   * In our new flow, the Form page does temporary upload via S3Service.uploadToTemp,
-   * so this method may not be used.
+   * Upload file and add the presigned URL into personalDocuments
    */
   public String uploadDocument(String employeeId, MultipartFile file) throws IOException {
-    // For final upload, you might use a different logic (e.g. moving file from temp to final).
-    // Here we simply call uploadToTemp as an example.
-    return s3Service.uploadToTemp(employeeId, file);
+    Employee employee = employeeRepository.findByEmployeeId(employeeId)
+            .orElseThrow(() -> new RuntimeException("Employee not found with employeeId: " + employeeId));
+
+    // 如果有 email，则优先使用 email 作为文件夹名称，否则使用 employeeId
+    String folderName = (employee.getEmail() != null && !employee.getEmail().isEmpty())
+            ? employee.getEmail() : employeeId;
+
+    String presignedUrl = s3Service.uploadFile(folderName, file);
+
+    if (employee.getPersonalDocuments() == null) {
+      employee.setPersonalDocuments(new ArrayList<>());
+    }
+    employee.getPersonalDocuments().add(presignedUrl);
+
+    employeeRepository.save(employee);
+    return presignedUrl;
   }
 
-  public List<EmployeeNamePhoneDTO> getRoommates(String houseId) {
-    return employeeRepository.findRoommatesByHouseId(houseId);
+  /**
+   * Get roommates by houseId
+   */
+  public List<Employee> getRoommates(String houseId) {
+    return employeeRepository.findEmployeesByHouseId(houseId);
   }
 
+  /**
+   * Retrieve the corresponding employee list based on multiple houseIds and return it grouped by houseId (newly added teammates)
+   */
+  public Map<Integer, List<Employee>> getRoommatesByHouseIds(List<Integer> houseIds) {
+    // Retrieve all employees for the given house IDs
+    List<Employee> allEmployees = employeeRepository.findByHouseIdIn(houseIds.stream()
+            .map(String::valueOf) // Convert Integer IDs to String
+            .collect(Collectors.toList()));
 
+    // Group employees by houseId
+    return allEmployees.stream()
+            .collect(Collectors.groupingBy(emp -> Integer.valueOf(emp.getHouseId())));
+  }
 }

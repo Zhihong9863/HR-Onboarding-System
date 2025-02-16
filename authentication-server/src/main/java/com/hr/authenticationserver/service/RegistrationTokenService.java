@@ -83,12 +83,12 @@ public class RegistrationTokenService {
      * Generate a registration token for the specified user, with a default validity period of 3 hours.
      * HR (via email_service) will send this token in an email.
      */
-    public RegistrationToken createToken(Long userId, String targetEmail) {
+    public RegistrationToken createToken(String userName, String targetEmail) {
         String token = UUID.randomUUID().toString();
         LocalDateTime expirationDate = LocalDateTime.now().plusHours(3);
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+        User user = userRepository.findByUsername(userName)
+                .orElseThrow(() -> new RuntimeException("User not found with username: " + userName));
 
         RegistrationToken registrationToken = RegistrationToken.builder()
                 .token(token)

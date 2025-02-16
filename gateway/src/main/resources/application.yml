@@ -9,20 +9,19 @@ spring:
         corsConfigurations:
           '[/**]':
             allowedOrigins: "http://localhost:5173"
-            allowedMethods: "*"
+            allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
             allowedHeaders: "*"
             allowCredentials: true
+
       routes:
         - id: employee-route
           uri: lb://EmployeeService
           predicates:
             - Path=/employees/**
-            -
         - id: housing-route
           uri: lb://HousingService
           predicates:
             - Path=/houses/**
-            -
         - id: application-route
           uri: lb://ApplicationService
           predicates:

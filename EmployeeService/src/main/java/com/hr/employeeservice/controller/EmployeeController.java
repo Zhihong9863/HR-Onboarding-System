@@ -20,9 +20,12 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/employees")
@@ -40,7 +43,6 @@ public class EmployeeController {
 
     @Autowired
     private DigitalDocumentClient documentClient;
-
 
     @Operation(summary = "Add a new employee", description = "Stores a new employee in the database.")
     @ApiResponse(responseCode = "200", description = "Employee successfully added")
@@ -81,15 +83,43 @@ public class EmployeeController {
     }
 
     /**
-     * Get roommates by houseId.
+     * 新增接口：根据多个员工ID返回员工姓名信息。
+     * 请求体格式：{"ids": ["id1", "id2", ...]}
+     */
+    @PostMapping("/names")
+    public ResponseEntity<Map<String, String>> getEmployeeNamesByIds(@RequestBody Map<String, List<String>> requestBody) {
+        List<String> employeeIds = requestBody.get("ids");
+
+        if (employeeIds == null || employeeIds.isEmpty()) {
+            return ResponseEntity.ok(Collections.emptyMap());
+        }
+
+        Map<String, String> employeeNames = employeeService.getEmployeeNamesByIds(employeeIds);
+        return ResponseEntity.ok(employeeNames);
+    }
+
+    /**
+     * Get roommates by houseId
      */
     @GetMapping("/roommate/{houseId}")
     public ResponseEntity<?> getEmployeeByHouseId(@PathVariable String houseId) {
-        List<EmployeeNamePhoneDTO> roommates = employeeService.getRoommates(houseId);
+        List<Employee> roommates = employeeService.getRoommates(houseId);
         if (roommates.isEmpty()) {
             return ResponseEntity.status(404).body("Roommate not found");
         }
         return ResponseEntity.ok(roommates);
+    }
+
+    @GetMapping("/roommate")
+    public ResponseEntity<Map<Integer, List<Employee>>> getEmployeesByHouseIds(
+            @RequestParam("houseIds") String houseIds) {
+
+        List<Integer> houseIdList = Arrays.stream(houseIds.split(","))
+                .map(Integer::parseInt)
+                .collect(Collectors.toList());
+
+        Map<Integer, List<Employee>> response = employeeService.getRoommatesByHouseIds(houseIdList);
+        return ResponseEntity.ok(response);
     }
 
     /**
@@ -98,6 +128,16 @@ public class EmployeeController {
     @GetMapping("/profile/{employeeId}")
     public ResponseEntity<?> getEmployeeProfile(@PathVariable String employeeId) {
         return employeeService.getEmployeeById(employeeId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * 新增临时接口：返回 userId=1 的 profile（测试使用）
+     */
+    @GetMapping("/profile")
+    public ResponseEntity<Employee> getEmployeeProfileTemp() {
+        return employeeService.getEmployeeById("1")
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -197,7 +237,7 @@ public class EmployeeController {
                                              @RequestBody List<Map<String, String>> tempFiles) {
         try {
             for (Map<String, String> fileInfo : tempFiles) {
-                String tempKey = fileInfo.get("tempKey"); // e.g. "temp/e10b8530-4001-.../xxx.pdf"
+                String tempKey = fileInfo.get("tempKey"); // e.g. "temp/employeeId/xxx.pdf"
                 String title   = fileInfo.get("title");   // e.g. "OPT Receipt"
 
                 // 1) build final key
@@ -212,12 +252,11 @@ public class EmployeeController {
                 doc.setTitle(title);
                 doc.setPath(finalKey);
                 doc.setDescription("Moved from temp to final");
-                doc.setIsRequired(false); // or true, up to you
-                doc.setType("Other");     // or "DriverLicense" etc.
+                doc.setIsRequired(false);
+                doc.setType("Other");     // or "DriverLicense", etc.
 
                 // Feign call => 8082 => POST /documents => Insert DB
                 DigitalDocumentDTO saved = documentClient.createDocument(doc);
-                // optional: log saved doc
             }
             return ResponseEntity.ok("Files moved to final & records created successfully.");
         } catch (Exception e) {
@@ -225,6 +264,9 @@ public class EmployeeController {
         }
     }
 
+    /**
+     * List temporary objects in S3 for an employee.
+     */
     @GetMapping("/{employeeId}/list-temp")
     public ResponseEntity<?> listTempObjects(@PathVariable String employeeId) {
         try {
@@ -233,13 +275,12 @@ public class EmployeeController {
             List<S3Object> objects = s3Service.listObjects(prefix);
 
             // 2) Convert S3Object into a simple DTO and return it to the frontend
-            //    Here we include the nomignedURL key、 Put in file size, last modified time, etc
             List<TempFileDTO> result = new ArrayList<>();
             for (S3Object obj : objects) {
                 String key = obj.key(); // e.g. "temp/employeeId/xxx.pdf"
-                // Generate a pre registered URL for preview purposes
+                // Generate a presigned URL for preview purposes
                 String presignedUrl = s3Service.generateDownloadUrl(key);
-                // Extract pure file name
+                // Extract file name
                 String fileName = key.substring(key.lastIndexOf('/') + 1);
 
                 TempFileDTO dto = new TempFileDTO();
@@ -256,6 +297,10 @@ public class EmployeeController {
         }
     }
 
+    /**
+     * Generate a presigned URL for a final file.
+     * Verifies that the key is under final/{employeeId}/.
+     */
     @GetMapping("/{employeeId}/presign")
     public ResponseEntity<?> getPresignedUrl(@PathVariable String employeeId,
                                              @RequestParam("key") String key) {
@@ -268,7 +313,7 @@ public class EmployeeController {
     }
 
     /**
-     * Logout
+     * Logout.
      */
     @PostMapping("/logout")
     public ResponseEntity<?> logout() {
