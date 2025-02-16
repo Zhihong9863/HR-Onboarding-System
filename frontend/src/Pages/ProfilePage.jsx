@@ -1,19 +1,23 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext"; // Import useAuth
 
 const ProfilePage = () => {
+    const { user } = useAuth(); // Get logged-in user
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const navigate = useNavigate();
 
     useEffect(() => {
-        axios.get("http://localhost:8081/employees/profile/2")
-            .then(response => setEmployee(response.data))
-            .catch(error => console.error("Error fetching profile", error))
-            .finally(() => setLoading(false));
-    }, []);
+        if (user?.employeeId) { // Ensure employeeId is available
+            axios.get(`http://localhost:8081/employees/profile/${user.employeeId}`)
+                .then(response => setEmployee(response.data))
+                .catch(error => console.error("Error fetching profile", error))
+                .finally(() => setLoading(false));
+        }
+    }, [user?.employeeId]); //Runs when employeeId changes
 
     const totalPages = 3; // Define the total number of pages
 
@@ -135,7 +139,7 @@ const ProfilePage = () => {
                         {/* Edit Profile Button */}
                         <button
                             className="w-full mt-4 px-4 py-2 text-white bg-green-500 rounded hover:bg-green-600"
-                            onClick={() => navigate("/profile/2")}
+                            onClick={() => navigate(`/profile/${user?.employeeId}`)}
                         >
                             Edit Profile
                         </button>
