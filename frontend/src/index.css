@@ -1,56 +1,60 @@
-/* Ensure full height and width for proper layout */
-html, body, #root {
-    height: 100%;
-    width: 100%;
-}
-/* Background settings */
-body {
-    background-image: url("./assets/background.png");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-family: Arial, sans-serif;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-/* Homepage background */
-.homepage-bg {
-    background: linear-gradient(to right, rgba(236, 233, 230, 0.85), rgba(255, 255, 255, 0.2));
-    backdrop-filter: blur(8px); /* Apply subtle blur effect */
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
+/*!* Ensure full height and width for proper layout *!*/
+/*html, body, #root {*/
+/*    height: 100%;*/
+/*    width: 100%;*/
+/*}*/
+/*!* Background settings *!*/
+/*body {*/
+/*    background-image: url("./assets/background.png");*/
+/*    background-size: cover;*/
+/*    background-position: center;*/
+/*    background-repeat: no-repeat;*/
+/*    margin: 0;*/
+/*    padding: 0;*/
+/*    display: flex;*/
+/*    justify-content: center;*/
+/*    align-items: center;*/
+/*    font-family: Arial, sans-serif;*/
+/*}*/
 
-/* Centered card with semi-transparent background */
-.custom-card {
-    width: 450px;
-    padding: 25px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.2); /* Semi-transparent white */
-    backdrop-filter: blur(10px); /* Adds blur effect to the card */
-    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
-}
+/*!* Homepage background *!*/
+/*.homepage-bg {*/
+/*    background: linear-gradient(to right, rgba(236, 233, 230, 0.85), rgba(255, 255, 255, 0.2));*/
+/*    backdrop-filter: blur(8px); !* Apply subtle blur effect *!*/
+/*    min-height: 100vh;*/
+/*    display: flex;*/
+/*    align-items: center;*/
+/*    justify-content: center;*/
+/*}*/
 
-/* Employee info text */
-.info-text {
-    font-size: 18px;
-    font-weight: 500;
-}
+/*!* Centered card with semi-transparent background *!*/
+/*.custom-card {*/
+/*    width: 450px;*/
+/*    padding: 25px;*/
+/*    border-radius: 10px;*/
+/*    background: rgba(255, 255, 255, 0.2); !* Semi-transparent white *!*/
+/*    backdrop-filter: blur(10px); !* Adds blur effect to the card *!*/
+/*    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);*/
+/*}*/
 
-/* Loading state */
-.loading-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    text-align: center;
-    color: #333;
-}
+/*!* Employee info text *!*/
+/*.info-text {*/
+/*    font-size: 18px;*/
+/*    font-weight: 500;*/
+/*}*/
+
+/*!* Loading state *!*/
+/*.loading-container {*/
+/*    display: flex;*/
+/*    flex-direction: column;*/
+/*    justify-content: center;*/
+/*    align-items: center;*/
+/*    height: 100vh;*/
+/*    text-align: center;*/
+/*    color: #333;*/
+/*}*/
 

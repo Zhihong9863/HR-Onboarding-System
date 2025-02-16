@@ -6,13 +6,18 @@ spring:
   data:
     mongodb:
       uri: mongodb+srv://he027937:PZmSwegHp7lercTc@cluster0.jaedc.mongodb.net/hr-onBoarding?retryWrites=true&w=majority
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka
     register-with-eureka: true
     fetch-registry: true
-
 
 cloud:
   aws:
@@ -22,8 +27,9 @@ cloud:
     region:
       static: us-east-2
     s3:
-      bucket: arn:aws:s3:::hr-onboarding-files
-# Future additions: database configuration, logs, message queues, etc
+      bucket: hr-onboarding-files
+    cognito:
+      jwksUrl: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg/.well-known/jwks.json
 
 logging:
   level:

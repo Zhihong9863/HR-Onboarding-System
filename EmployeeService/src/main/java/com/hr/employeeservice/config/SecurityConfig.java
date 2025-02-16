@@ -1,34 +1,42 @@
 package com.hr.employeeservice.config;
 
+import com.hr.employeeservice.security.JwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+// import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
 
+    @Value("${cloud.aws.cognito.jwksUrl}")
+    private String jwksUrl;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        // 1. Disable CSRF protection for/files/* *
-        http.csrf(csrf -> csrf
-                .ignoringRequestMatchers("/files/**", "/employees/**")
-        );
+        return http
+                .csrf(csrf -> csrf.disable())
+                .cors(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> {
 
-        // 2. Release/files/* * and set other requests as release as well
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/files/**", "/employees/**").permitAll()
-                .anyRequest().permitAll()
-        );
+                    // Allow all OPTIONS requests (handle browser pre check)
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 
-        // If no authentication mechanism is currently required, httpBasic/formLogin can be disabled
-        // To easily enable HTTP Basic, we can add:
-        //   .httpBasic(Customizer.withDefaults())
-        // To enable form login, we can add:
-        //   .formLogin(Customizer.withDefaults())
+                    // Allow unconditional access to/employees and their sub paths (for testing purposes)
+                    auth.requestMatchers("/employees", "/employees/**").permitAll();
 
-        // 3. return SecurityFilterChain
-        return http.build();
+                    // Only other paths require authentication
+                    auth.anyRequest().authenticated();
+                })
+
+                 .addFilterBefore(new JwtAuthenticationFilter(jwksUrl), UsernamePasswordAuthenticationFilter.class)
+
+                .build();
     }
 }

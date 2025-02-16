@@ -5,32 +5,151 @@ import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class EmployeeService {
+
   @Autowired
   private EmployeeRepository employeeRepository;
 
+  @Autowired
+  private S3Service s3Service;
+
+  /**
+   * Check employees' email addresses
+   */
   public Optional<Employee> getEmployeeByEmail(String email) {
     return employeeRepository.findByEmail(email);
   }
 
+  /**
+   * Get the first employee
+   */
   public Optional<Employee> getFirstEmployee() {
-    return employeeRepository.findAll().stream().findFirst(); // Temporary logic for testing
-  }
-  public Optional<Employee> getEmployeeById(String userId) {
-    return employeeRepository.findByUserId(userId);
+    return employeeRepository.findAll().stream().findFirst();
   }
 
-  public List<EmployeeNamePhoneDTO> getRoommates(String houseId){
+  /**
+   * Query employees based on the sub (string) in JWT,
+   * Due to the fact that the userId stored in MongoDB is of UUID type, it needs to be converted
+   */
+  public Optional<Employee> getEmployeeById(String userIdStr) {
+    try {
+      UUID userId = UUID.fromString(userIdStr);
+      return employeeRepository.findByUserId(userId).map(employee -> {
+        // 脱敏处理 SSN（示例）
+        if (employee.getSsn() != null && employee.getSsn().length() >= 9) {
+          employee.setSsn("XXX-XX-" + employee.getSsn().substring(7));
+        } else {
+          employee.setSsn("XXX-XX-XXXX");
+        }
+        return employee;
+      });
+    } catch (IllegalArgumentException e) {
+      return Optional.empty();
+    }
+  }
+
+  /**
+   * If this userId does not exist in the database, create an empty shell Employee
+   * If it already exists, return directly.
+   */
+  public Employee initEmployee(String userIdStr) {
+    UUID userId = UUID.fromString(userIdStr);
+    Optional<Employee> existingEmployeeOpt = employeeRepository.findByUserId(userId);
+    if (existingEmployeeOpt.isPresent()) {
+      return existingEmployeeOpt.get();
+    } else {
+      Employee newEmp = new Employee();
+      newEmp.setUserId(userId);
+      return employeeRepository.save(newEmp);
+    }
+  }
+
+  /**
+   * Update Employee information (only update some editable fields to ensure SSN is not modified)
+   */
+  public Employee updateEmployee(String userIdStr, Employee updatedEmployee) {
+    UUID userId = UUID.fromString(userIdStr);
+    Optional<Employee> existingEmployeeOpt = employeeRepository.findByUserId(userId);
+    if (existingEmployeeOpt.isPresent()) {
+      Employee existingEmployee = existingEmployeeOpt.get();
+
+      // Keep the original MongoDB id
+      updatedEmployee.setId(existingEmployee.getId());
+
+      // Update the fields that are allowed to be modified
+      existingEmployee.setFirstName(updatedEmployee.getFirstName());
+      existingEmployee.setLastName(updatedEmployee.getLastName());
+      existingEmployee.setPreferredName(updatedEmployee.getPreferredName());
+      existingEmployee.setEmail(updatedEmployee.getEmail());
+      existingEmployee.setCellPhone(updatedEmployee.getCellPhone());
+      existingEmployee.setAlternatePhone(updatedEmployee.getAlternatePhone());
+      existingEmployee.setGender(updatedEmployee.getGender());
+      existingEmployee.setDob(updatedEmployee.getDob());
+      existingEmployee.setHouseId(updatedEmployee.getHouseId());
+      existingEmployee.setDriverLicense(updatedEmployee.getDriverLicense());
+      existingEmployee.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
+      existingEmployee.setStartDate(updatedEmployee.getStartDate());
+      existingEmployee.setEndDate(updatedEmployee.getEndDate());
+
+      existingEmployee.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
+
+      // Update address, contact person, visa status, and uploaded documents (these fields sent from the front-end are overwritten)
+      existingEmployee.setAddresses(updatedEmployee.getAddresses());
+      existingEmployee.setContacts(updatedEmployee.getContacts());
+      existingEmployee.setVisaStatuses(updatedEmployee.getVisaStatuses());
+      existingEmployee.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
+
+      // Ensure that SSN remains unchanged (read-only)
+      existingEmployee.setSsn(existingEmployee.getSsn());
+
+      return employeeRepository.save(existingEmployee);
+    } else {
+      throw new RuntimeException("Employee not found with userId: " + userIdStr);
+    }
+  }
+
+  /**
+   * Upload files (such as driver's license, etc.) and add the pre signed URL to personal documents
+   */
+  public String uploadDocument(String userIdStr, MultipartFile file) throws IOException {
+    UUID userId = UUID.fromString(userIdStr);
+    Employee employee = employeeRepository.findByUserId(userId)
+            .orElseThrow(() -> new RuntimeException("Employee not found with userId: " + userIdStr));
+
+    String email = employee.getEmail();
+    if (email == null || email.isEmpty()) {
+      email = userIdStr;
+    }
+
+    String presignedUrl = s3Service.uploadFile(email, file);
+
+    if (employee.getPersonalDocuments() == null) {
+      employee.setPersonalDocuments(new ArrayList<>());
+    }
+    employee.getPersonalDocuments().add(presignedUrl);
+
+    employeeRepository.save(employee);
+    return presignedUrl;
+  }
+
+  /**
+   * Search for roommates under the same HouseID
+   */
+  public List<EmployeeNamePhoneDTO> getRoommates(String houseId) {
     return employeeRepository.findRoommatesByHouseId(houseId);
   }
 
-  public Optional<Employee> getEmployeeByUserId(String userId) {
+  public Optional<Employee> getEmployeeByUserId(String userIdStr) {
+    UUID userId = UUID.fromString(userIdStr);
     return employeeRepository.findByUserId(userId);
   }
-
 }
