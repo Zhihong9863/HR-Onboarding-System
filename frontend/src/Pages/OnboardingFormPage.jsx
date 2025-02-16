@@ -163,7 +163,7 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // 专门上传“Additional Documents”里用户选取的文件
+    // Specially upload the files selected by the user in 'Additional Documents'
     const uploadAdditionalFile = async (index, file) => {
         try {
             const fileData = new FormData();
@@ -196,7 +196,7 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // ------------------- 处理输入框 & 文件框变动 -------------------
+    // ------------------- Process input box&file box changes -------------------
     const handleChange = async (e) => {
         const { name, value, type, files } = e.target;
         if (type === "file" && files && files[0]) {
@@ -214,7 +214,7 @@ const OnboardingFormPage = () => {
         setError("");
     };
 
-    // Additional Documents 的文件输入
+    // File input for Additional Documents
     const handleAdditionalDocFileChange = (index, e) => {
         const file = e.target.files[0];
         if (file) {
@@ -222,20 +222,19 @@ const OnboardingFormPage = () => {
         }
     };
 
-    // ------------------- 多步表单控件 -------------------
+    // ------------------- Multi step form control -------------------
     const handleNext = () => setCurrentStep((prev) => prev + 1);
     const handlePrevious = () => setCurrentStep((prev) => prev - 1);
 
-    // ------------------- “保存草稿”按钮(演示) -------------------
     const handleSaveDraft = () => {
         console.log("Saving draft data (front-end only):", formData, additionalDocs);
         alert("Draft saved (front-end demo only).");
     };
 
-    // ------------------- 最终提交 -------------------
+    // ------------------- Final submission -------------------
     const handleSubmit = async (e) => {
         e.preventDefault();
-        // 基础必填校验
+
         if (!formData.firstName || !formData.lastName || !formData.preferredName) {
             setError("Please fill in all required fields (first/last/preferred).");
             return;
@@ -246,20 +245,50 @@ const OnboardingFormPage = () => {
         }
 
         try {
-            // 1) 更新 Employee
+            // 1) update Employee
             const employeeToUpdate = {
                 firstName: formData.firstName,
                 lastName: formData.lastName,
                 middleName: formData.middleName,
                 preferredName: formData.preferredName,
-                email: formData.email,
+                profilePicture: formData.profilePicture,
+                addressApt: formData.addressApt,
+                street: formData.street,
+                city: formData.city,
+                state: formData.state,
+                zip: formData.zip,
                 cellPhone: formData.cellPhone,
                 alternatePhone: formData.workPhone,
-                gender: formData.gender,
+                carMake: formData.carMake,
+                carModel: formData.carModel,
+                carColor: formData.carColor,
+                email: formData.email,
                 ssn: formData.ssn,
-                // ... 其他字段
-                // addressApt, street, city, etc. 如果后端employee有这些字段，也可一并传
+                dob: formData.dob,
+                gender: formData.gender,
+                citizen: formData.citizen,
+                visaType: formData.visaType,
+                visaStartDate: formData.visaStartDate,
+                visaEndDate: formData.visaEndDate,
+                driverLicenseNumber: formData.driverLicenseNumber,
+                driverLicenseExpiration: formData.driverLicenseExpiration,
+                driverLicenseFile: formData.driverLicenseFile,
+
+                referenceFirstName: formData.referenceFirstName,
+                referenceLastName: formData.referenceLastName,
+                referenceMiddleName: formData.referenceMiddleName,
+                referencePhone: formData.referencePhone,
+                referenceEmail: formData.referenceEmail,
+                referenceRelationship: formData.referenceRelationship,
+
+                emergencyFirstName: formData.emergencyFirstName,
+                emergencyLastName: formData.emergencyLastName,
+                emergencyMiddleName: formData.emergencyMiddleName,
+                emergencyPhone: formData.emergencyPhone,
+                emergencyEmail: formData.emergencyEmail,
+                emergencyRelationship: formData.emergencyRelationship,
             };
+
 
             const empUpdateRes = await fetch(
                 `http://localhost:8081/employees/profile/update/${user.employeeId}`,
@@ -277,8 +306,7 @@ const OnboardingFormPage = () => {
                 throw new Error("Failed to update employee record: " + errMsg);
             }
 
-            // 2) 检查是否已有 Application（可能是REJECTED），若有 => PUT => status=DRAFT；否则 POST => DRAFT
-            //    先获取 application
+            // 2) Check if there is already an Application (possibly REJECTED), if so=>PUT=>status=DRAFT; Otherwise, POST=>DRAFT
             let existingApp = null;
             try {
                 const checkRes = await fetch(
@@ -303,11 +331,11 @@ const OnboardingFormPage = () => {
                 applicationType: "Onboarding",
                 comment: "User submitted/updated onboarding form",
                 status: "DRAFT",
-                data: formData, // 可选：存储表单数据
+                data: formData,
             };
 
             if (existingApp && (existingApp.status === "REJECTED" || existingApp.status === "DRAFT")) {
-                // 如果已经有 application 且是 REJECTED 或 DRAFT，就更新
+                // If there is already an application and it is REJECTED or DRAFT, update it
                 appUrl = `http://localhost:8082/applications/employee/${user.employeeId}`;
                 appMethod = "PUT";
             }
@@ -325,7 +353,7 @@ const OnboardingFormPage = () => {
                 throw new Error("Failed to create/update application: " + errMsg);
             }
 
-            // 3) 如果表单中已经上传了“驾驶执照文件”，则在 digital_document 表插一条
+            // 3) If the "driver's license file" has already been uploaded in the form, insert a line in the digitad_document table
             if (formData.driverLicenseFile) {
                 const docBody = {
                     employeeId: user.employeeId,
@@ -347,7 +375,7 @@ const OnboardingFormPage = () => {
                 }
             }
 
-            // 4) 如果用户在第 5 步上传了额外文件，也一并插入到 digital_document
+            // 4) If the user uploads additional files in step 5, they should also be inserted into the digitad_document
             for (const doc of additionalDocs) {
                 if (doc.fileUrl) {
                     const docBody = {
@@ -373,14 +401,14 @@ const OnboardingFormPage = () => {
                 }
             }
 
-            // 5) 提交成功 => 去 OnboardingHomePage => 它会检测到 status=DRAFT => 让用户去 Documents
+            // 5) Submitted successfully=>Go to OnboardingHomePage=>It will detect status=DRAFT=>Ask the user to go to Documents
             navigate("/onboarding");
         } catch (err) {
             setError(err.message);
         }
     };
 
-    // 文件预览
+    // file preview
     const renderFilePreview = (fileUrl) => {
         if (!fileUrl) return null;
         const lowerUrl = fileUrl.toLowerCase();
@@ -398,7 +426,7 @@ const OnboardingFormPage = () => {
                 />
             );
         }
-        // pdf/doc/docx => 链接
+
         return (
             <a
                 href={fileUrl}
@@ -411,7 +439,6 @@ const OnboardingFormPage = () => {
         );
     };
 
-    // “Additional Documents”添加/删除
     const handleAddAdditionalDoc = () => {
         setAdditionalDocs((prev) => [...prev, { fileUrl: "" }]);
     };
@@ -420,7 +447,6 @@ const OnboardingFormPage = () => {
         setAdditionalDocs((prev) => prev.filter((_, i) => i !== index));
     };
 
-    // ------------------- 渲染 -------------------
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
             <div className="flex flex-1 p-4">
@@ -466,7 +492,6 @@ const OnboardingFormPage = () => {
                     </ol>
                 </div>
 
-                {/* 右侧内容 */}
                 <div className="flex-1 p-4 md:p-8">
                     <div className="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-xl">
                         <h2 className="text-3xl font-bold text-center text-blue-700 mb-6">
