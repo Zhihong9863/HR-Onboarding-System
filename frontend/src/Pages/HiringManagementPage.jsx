@@ -1,54 +1,84 @@
-// src/Pages/HiringManagementPage.jsx
 import React, { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
 
 function HiringManagementPage() {
+    const { user } = useAuth();
     const [email, setEmail] = useState("");
     const [tokenMessage, setTokenMessage] = useState("");
 
-    // Onboarding application lists
     const [pendingList, setPendingList] = useState([]);
     const [approvedList, setApprovedList] = useState([]);
     const [rejectedList, setRejectedList] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // Simulate an API call to get all applications by status
-        setTimeout(() => {
+
+        const timer = setTimeout(() => {
             const pending = [
                 { id: 1, name: "Alice", email: "alice@example.com" },
                 { id: 2, name: "Bob", email: "bob@example.com" },
             ];
-            const approved = [
-                { id: 3, name: "Charlie", email: "charlie@example.com" },
-            ];
-            const rejected = [
-                { id: 4, name: "David", email: "david@example.com" },
-            ];
+            const approved = [{ id: 3, name: "Charlie", email: "charlie@example.com" }];
+            const rejected = [{ id: 4, name: "David", email: "david@example.com" }];
             setPendingList(pending);
             setApprovedList(approved);
             setRejectedList(rejected);
             setLoading(false);
         }, 1000);
+        return () => clearTimeout(timer);
     }, []);
 
-    const handleGenerateToken = () => {
-        if (!email) return;
-        // In a real app, call an API endpoint like POST /hiring/token?email=xxx
-        setTokenMessage(`Registration token generated and sent to: ${email}`);
-        setEmail("");
+
+    const handleGenerateToken = async () => {
+        if (!user) {
+            alert("You must be logged in to generate a token.");
+            return;
+        }
+        if (!email) {
+            alert("Please enter the new hire's email.");
+            return;
+        }
+
+        try {
+
+            const userName = user.username;
+
+
+            const formData = new FormData();
+            formData.append("userName", userName);
+            formData.append("email", email);
+
+
+
+            const response = await fetch("http://localhost:8090/auth/token/generate", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errMsg = await response.text();
+                throw new Error(errMsg || "Failed to generate token");
+            }
+
+
+            const data = await response.json();
+
+
+            setTokenMessage(`Token generated for ${data.email}: ${data.token}`);
+            setEmail("");
+        } catch (error) {
+            console.error("Error generating token:", error);
+            setTokenMessage(`Error: ${error.message}`);
+        }
     };
 
     const handleApprove = (appId) => {
-        // In a real app, call an API endpoint like PUT /applications/{id}/approve
         alert(`Approved application: ${appId}`);
-        // Then remove it from pendingList and add it to approvedList in state
     };
 
     const handleReject = (appId) => {
-        // In a real app, call an API endpoint like PUT /applications/{id}/reject
-        const feedback = prompt("Please enter reject reason:");
-        alert(`Rejected application: ${appId}, reason: ${feedback}`);
-        // Update state accordingly
+        const reason = prompt("Please enter reject reason:");
+        alert(`Rejected application: ${appId}, reason: ${reason}`);
     };
 
     if (loading) {
@@ -59,9 +89,10 @@ function HiringManagementPage() {
         <div className="p-4">
             <h1 className="text-2xl font-bold mb-4">Hiring Management</h1>
 
+            {/* Generate Registration Token */}
             <section className="mb-6">
                 <h2 className="text-xl font-semibold mb-2">Generate Registration Token</h2>
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
                     <input
                         type="email"
                         placeholder="Enter new hire's email"
@@ -81,6 +112,7 @@ function HiringManagementPage() {
 
             <hr />
 
+            {/* Onboarding Application Review */}
             <section className="mt-6">
                 <h2 className="text-xl font-semibold mb-2">Onboarding Application Review</h2>
 
@@ -89,7 +121,9 @@ function HiringManagementPage() {
                     <ul className="list-disc list-inside">
                         {pendingList.map((app) => (
                             <li key={app.id} className="flex items-center justify-between">
-                                <span>{app.name} ({app.email})</span>
+                <span>
+                  {app.name} ({app.email})
+                </span>
                                 <div>
                                     <button
                                         onClick={() => handleApprove(app.id)}
