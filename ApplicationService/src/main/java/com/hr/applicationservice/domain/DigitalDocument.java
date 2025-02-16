@@ -10,12 +10,12 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class DigitalDocument {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "employee_id", nullable = false)
+    // Added employee_id field to link document with an employee
+    @Column(name = "employee_id", nullable = false, length = 255)
     private String employeeId;
 
     @Column(name = "type")

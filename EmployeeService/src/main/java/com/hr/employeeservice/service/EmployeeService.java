@@ -22,22 +22,22 @@ public class EmployeeService {
   private S3Service s3Service;
 
   /**
-   * Check employee by email
+   * If we need to find by email
    */
   public Optional<Employee> getEmployeeByEmail(String email) {
     return employeeRepository.findByEmail(email);
   }
 
   /**
-   * Get the first employee (demo only)
+   * Demo: get first employee
    */
   public Optional<Employee> getFirstEmployee() {
     return employeeRepository.findAll().stream().findFirst();
   }
 
   /**
-   * Find employee by employeeId (string sub from Cognito)
-   * Also mask SSN if it has length >= 9
+   * Find employee by employeeId (the Cognito sub, stored as string).
+   * Also do an SSN mask for safety.
    */
   public Optional<Employee> getEmployeeById(String employeeId) {
     return employeeRepository.findByEmployeeId(employeeId).map(emp -> {
@@ -69,57 +69,57 @@ public class EmployeeService {
    */
   public Employee updateEmployee(String employeeId, Employee updatedEmployee) {
     Optional<Employee> existingOpt = employeeRepository.findByEmployeeId(employeeId);
-    if (existingOpt.isPresent()) {
-      Employee existing = existingOpt.get();
-
-      // Keep the same _id in Mongo
-      updatedEmployee.setId(existing.getId());
-
-      // Keep the same employeeId
-      updatedEmployee.setEmployeeId(existing.getEmployeeId());
-
-      // Update allowed fields
-      existing.setFirstName(updatedEmployee.getFirstName());
-      existing.setLastName(updatedEmployee.getLastName());
-      existing.setPreferredName(updatedEmployee.getPreferredName());
-      existing.setEmail(updatedEmployee.getEmail());
-      existing.setCellPhone(updatedEmployee.getCellPhone());
-      existing.setAlternatePhone(updatedEmployee.getAlternatePhone());
-      existing.setGender(updatedEmployee.getGender());
-      existing.setDob(updatedEmployee.getDob());
-      existing.setHouseId(updatedEmployee.getHouseId());
-      existing.setDriverLicense(updatedEmployee.getDriverLicense());
-      existing.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
-      existing.setStartDate(updatedEmployee.getStartDate());
-      existing.setEndDate(updatedEmployee.getEndDate());
-      existing.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
-
-      // Overwrite these lists
-      existing.setAddresses(updatedEmployee.getAddresses());
-      existing.setContacts(updatedEmployee.getContacts());
-      existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
-      existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
-
-      // Keep SSN read-only
-      existing.setSsn(existing.getSsn());
-
-      return employeeRepository.save(existing);
-    } else {
+    if (existingOpt.isEmpty()) {
       throw new RuntimeException("Employee not found with employeeId: " + employeeId);
     }
+    Employee existing = existingOpt.get();
+
+    // Keep the same _id in Mongo
+    updatedEmployee.setId(existing.getId());
+
+    // Keep the same employeeId
+    updatedEmployee.setEmployeeId(existing.getEmployeeId());
+
+    // Update the "allowed" fields
+    existing.setFirstName(updatedEmployee.getFirstName());
+    existing.setLastName(updatedEmployee.getLastName());
+    existing.setPreferredName(updatedEmployee.getPreferredName());
+    existing.setEmail(updatedEmployee.getEmail());
+    existing.setCellPhone(updatedEmployee.getCellPhone());
+    existing.setAlternatePhone(updatedEmployee.getAlternatePhone());
+    existing.setGender(updatedEmployee.getGender());
+    existing.setDob(updatedEmployee.getDob());
+    existing.setHouseId(updatedEmployee.getHouseId());
+    existing.setDriverLicense(updatedEmployee.getDriverLicense());
+    existing.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
+    existing.setStartDate(updatedEmployee.getStartDate());
+    existing.setEndDate(updatedEmployee.getEndDate());
+    existing.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
+
+    // Overwrite these lists
+    existing.setAddresses(updatedEmployee.getAddresses());
+    existing.setContacts(updatedEmployee.getContacts());
+    existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
+    existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
+
+    // Keep SSN read-only
+    existing.setSsn(existing.getSsn());
+
+    return employeeRepository.save(existing);
   }
 
   /**
-   * Upload file and add the presigned URL into personalDocuments
+   * Upload file to S3, add the presigned URL to personalDocuments
    */
   public String uploadDocument(String employeeId, MultipartFile file) throws IOException {
     Employee employee = employeeRepository.findByEmployeeId(employeeId)
             .orElseThrow(() -> new RuntimeException("Employee not found with employeeId: " + employeeId));
 
-    // Prefer using email folder if available, otherwise fallback to employeeId
+    // Prefer using email as folder name if available
     String folderName = (employee.getEmail() != null && !employee.getEmail().isEmpty())
             ? employee.getEmail() : employeeId;
 
+    // Upload to S3
     String presignedUrl = s3Service.uploadFile(folderName, file);
 
     if (employee.getPersonalDocuments() == null) {

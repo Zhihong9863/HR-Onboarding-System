@@ -11,11 +11,12 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class ApplicationWorkFlow {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Store the employeeId from Cognito, which is the user's sub
+    // store Cognito sub as a readable string, so that both MySQL and MongoDB can query by employee_id
     @Column(name = "employee_id", nullable = false, length = 255)
     private String employeeId;
 
@@ -26,7 +27,7 @@ public class ApplicationWorkFlow {
     private LocalDateTime lastModificationDate;
 
     @Column(name = "status", nullable = false)
-    private String status;  // PENDING, APPROVED, REJECTED
+    private String status;  // DRAFT, PENDING, APPROVED, REJECTED
 
     @Column(name = "comment", length = 1024)
     private String comment;

@@ -49,6 +49,7 @@ public class EmployeeController {
 
     /**
      * Initialize an employee record if not exists, otherwise return existing.
+     * So front-end calls POST /employees/init/{employeeId}
      */
     @PostMapping("/init/{employeeId}")
     public ResponseEntity<Employee> initEmployee(@PathVariable String employeeId) {
@@ -57,7 +58,7 @@ public class EmployeeController {
     }
 
     /**
-     * Get employee by employeeId (string sub).
+     * Get employee by employeeId (the string sub)
      */
     @Operation(summary = "Get employee by employeeId", description = "Fetches an employee based on the provided employeeId.")
     @ApiResponses({

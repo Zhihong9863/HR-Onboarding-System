@@ -16,10 +16,10 @@ import java.util.List;
 public class Employee {
 
   @Id
-  private String id; // Mongo _id
+  private String id; // Mongo _id (ObjectId)
 
   @Field("employee_id")
-  private String employeeId; // Store Cognito sub as string
+  private String employeeId; // Store Cognito sub as a string
 
   @Field("FirstName")
   private String firstName;
