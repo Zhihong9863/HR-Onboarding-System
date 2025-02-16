@@ -79,6 +79,7 @@ public class EmployeeService {
     updatedEmployee.setEmployeeId(existing.getEmployeeId());
 
     existing.setFirstName(updatedEmployee.getFirstName());
+    existing.setMiddleName(updatedEmployee.getMiddleName());
     existing.setLastName(updatedEmployee.getLastName());
     existing.setPreferredName(updatedEmployee.getPreferredName());
     existing.setEmail(updatedEmployee.getEmail());
@@ -98,8 +99,7 @@ public class EmployeeService {
     existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
     existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
 
-    // Preserve SSN
-    existing.setSsn(existing.getSsn());
+    existing.setSsn(updatedEmployee.getSsn());
 
     return employeeRepository.save(existing);
   }
