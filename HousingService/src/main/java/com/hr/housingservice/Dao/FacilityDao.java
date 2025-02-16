@@ -33,6 +33,13 @@ public class FacilityDao {
         return facility;
     }
 
+    public List<Facility> saveAll(List<Facility> facilities) {
+        for (Facility facility : facilities) {
+            entityManager.unwrap(Session.class).persist(facility);
+        }
+        return facilities;
+    }
+
     public Facility update(Facility facility) {
         return entityManager.merge(facility);
     }

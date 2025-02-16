@@ -15,9 +15,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/employees")
@@ -26,8 +25,10 @@ public class EmployeeController {
 
     @Autowired
     private EmployeeRepository employeeRepository;
+
     @Autowired
     private EmployeeService employeeService;
+
     @Autowired
     private S3Service s3Service;
 
@@ -45,36 +46,47 @@ public class EmployeeController {
         return employeeRepository.findAll();
     }
 
-    // =================== initEmployee method ===================
     /**
-     * - Initialize (or occupy) to create an employee record:
-     * - If there is already a record corresponding to userId in the database, return the record directly
-     * - If it doesn't exist, create a new empty shell Employee that only contains the userId (and the fields you want to fill in by default)
+     * Initialize an employee record if not exists, otherwise return existing.
      */
-    @PostMapping("/init/{userID}")
-    public ResponseEntity<Employee> initEmployee(@PathVariable String userID) {
-        Employee employee = employeeService.initEmployee(userID);
+    @PostMapping("/init/{employeeId}")
+    public ResponseEntity<Employee> initEmployee(@PathVariable String employeeId) {
+        Employee employee = employeeService.initEmployee(employeeId);
         return ResponseEntity.ok(employee);
     }
-    // ============================================================
 
-    @Operation(summary = "Get employee by userId", description = "Fetches an employee based on the provided userId.")
+    /**
+     * Get employee by employeeId (string sub).
+     */
+    @Operation(summary = "Get employee by employeeId", description = "Fetches an employee based on the provided employeeId.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Employee found"),
             @ApiResponse(responseCode = "404", description = "Employee not found")
     })
-    @GetMapping("/{userId}")
-    public ResponseEntity<Employee> getEmployeeById(@PathVariable String userId) {
-        Optional<Employee> employee = employeeService.getEmployeeById(userId);
+    @GetMapping("/{employeeId}")
+    public ResponseEntity<Employee> getEmployeeById(@PathVariable String employeeId) {
+        Optional<Employee> employee = employeeService.getEmployeeById(employeeId);
         return employee.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Operation(summary = "Get roommates by houseId", description = "Fetches all employees living in the same house.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Roommates list returned"),
-            @ApiResponse(responseCode = "404", description = "No roommates found")
-    })
+    @PostMapping("/names")
+    public ResponseEntity<Map<String, String>> getEmployeeNamesByIds(@RequestBody Map<String, List<String>> requestBody) {
+        List<String> employeeIds = requestBody.get("ids");
+
+        if (employeeIds == null || employeeIds.isEmpty()) {
+            return ResponseEntity.ok(Collections.emptyMap());
+        }
+
+        Map<String, String> employeeNames = employeeService.getEmployeeNamesByIds(employeeIds);
+        return ResponseEntity.ok(employeeNames);
+    }
+
+
+
+    /**
+     * Get roommates by houseId
+     */
     @GetMapping("/roommate/{houseId}")
     public ResponseEntity<?> getEmployeeByHouseId(@PathVariable String houseId) {
         List<Employee> roommates = employeeService.getRoommates(houseId);
@@ -84,68 +96,98 @@ public class EmployeeController {
         return ResponseEntity.ok(roommates);
     }
 
-    @GetMapping("/profile/{userID}")
-    public ResponseEntity<?> getEmployeeProfile(@PathVariable String userID) {
-        return employeeService.getEmployeeById(userID)
+    @GetMapping("/roommate")
+    public ResponseEntity<Map<Integer, List<Employee>>> getEmployeesByHouseIds(
+            @RequestParam("houseIds") String houseIds) {
+
+        // Convert comma-separated string to List<Integer>
+        List<Integer> houseIdList = Arrays.stream(houseIds.split(","))
+                .map(Integer::parseInt)
+                .collect(Collectors.toList());
+
+        // Call service to get data
+        Map<Integer, List<Employee>> response = employeeService.getRoommatesByHouseIds(houseIdList);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Get employee profile by employeeId
+     */
+    @GetMapping("/profile/{employeeId}")
+    public ResponseEntity<?> getEmployeeProfile(@PathVariable String employeeId) {
+        return employeeService.getEmployeeById(employeeId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PutMapping("/profile/update/{userID}")
-    public ResponseEntity<?> updateEmployeeProfile(@PathVariable String userID, @RequestBody Employee updatedEmployee) {
-        Employee updated = employeeService.updateEmployee(userID, updatedEmployee);
+    /**
+     * Update partial employee info
+     */
+    @PutMapping("/profile/update/{employeeId}")
+    public ResponseEntity<?> updateEmployeeProfile(@PathVariable String employeeId,
+                                                   @RequestBody Employee updatedEmployee) {
+        Employee updated = employeeService.updateEmployee(employeeId, updatedEmployee);
         return ResponseEntity.ok(updated);
     }
 
-    @PostMapping("/profile/{userID}/upload-photo")
-    public ResponseEntity<String> uploadProfilePicture(@PathVariable String userID, @RequestParam("file") MultipartFile file) {
+    /**
+     * Upload profile picture
+     */
+    @PostMapping("/profile/{employeeId}/upload-photo")
+    public ResponseEntity<String> uploadProfilePicture(@PathVariable String employeeId,
+                                                       @RequestParam("file") MultipartFile file) {
         try {
-            // Directly use userID as a distinction
-            String fileUrl = s3Service.uploadFile(userID, file);
-            Employee employee = employeeService.getEmployeeById(userID)
+            String fileUrl = s3Service.uploadFile(employeeId, file);
+            Employee employee = employeeService.getEmployeeById(employeeId)
                     .orElseThrow(() -> new RuntimeException("Employee not found"));
             employee.setProfilePictureUrl(fileUrl);
-            employeeService.updateEmployee(userID, employee);
+            employeeService.updateEmployee(employeeId, employee);
+
             return ResponseEntity.ok("Profile picture uploaded successfully: " + fileUrl);
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Error uploading file: " + e.getMessage());
         }
     }
 
-    // Upload employee document interface (such as driver's license, etc.)
-    @PostMapping("/upload/{userID}")
-    public ResponseEntity<?> uploadFile(@PathVariable String userID, @RequestParam("file") MultipartFile file) {
+    /**
+     * Upload any employee document (e.g. driver's license)
+     */
+    @PostMapping("/upload/{employeeId}")
+    public ResponseEntity<?> uploadFile(@PathVariable String employeeId,
+                                        @RequestParam("file") MultipartFile file) {
         try {
-            String presignedUrl = employeeService.uploadDocument(userID, file);
+            String presignedUrl = employeeService.uploadDocument(employeeId, file);
             return ResponseEntity.ok(Map.of("message", "File uploaded successfully", "fileUrl", presignedUrl));
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body("File upload failed: " + e.getMessage());
         }
     }
 
-    // Generate download link interface
-    @GetMapping("/download/{userID}/{fileName}")
-    public ResponseEntity<?> getDownloadUrl(@PathVariable String userID, @PathVariable String fileName) {
-        String fileKey = "users/" + userID + "/" + fileName;
+    /**
+     * Generate download link
+     */
+    @GetMapping("/download/{employeeId}/{fileName}")
+    public ResponseEntity<?> getDownloadUrl(@PathVariable String employeeId,
+                                            @PathVariable String fileName) {
+        String fileKey = "users/" + employeeId + "/" + fileName;
         String downloadUrl = s3Service.generateDownloadUrl(fileKey);
         return ResponseEntity.ok(Map.of("downloadUrl", downloadUrl));
     }
 
-    @Operation(summary = "Get employee profile (temporary logic)", description = "Fetches profile of the employee with ID '1'.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Employee profile found"),
-            @ApiResponse(responseCode = "404", description = "Employee not found")
-    })
-
+    /**
+     * Temporary logic: get profile of userId=1
+     */
     @GetMapping("/profile")
     public ResponseEntity<Employee> getEmployeeProfileTemp() {
-        Optional<Employee> employee = employeeService.getEmployeeById("1");
-        return employee.map(ResponseEntity::ok)
+        return employeeService.getEmployeeById("1")
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Operation(summary = "Logout employee", description = "Logs out the current employee session.")
-    @ApiResponse(responseCode = "200", description = "Logout successful")
+    /**
+     * Logout
+     */
     @PostMapping("/logout")
     public ResponseEntity<?> logout() {
         return ResponseEntity.ok("Logout successful.");

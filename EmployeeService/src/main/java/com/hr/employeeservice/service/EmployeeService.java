@@ -10,8 +10,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class EmployeeService {
@@ -23,114 +24,109 @@ public class EmployeeService {
   private S3Service s3Service;
 
   /**
-   * Check employees' email addresses
+   * Check employee by email
    */
   public Optional<Employee> getEmployeeByEmail(String email) {
     return employeeRepository.findByEmail(email);
   }
 
   /**
-   * Get the first employee
+   * Get the first employee (demo only)
    */
   public Optional<Employee> getFirstEmployee() {
     return employeeRepository.findAll().stream().findFirst();
   }
 
   /**
-   * Query employees based on the sub (string) in JWT,
-   * Due to the fact that the userId stored in MongoDB is of UUID type, it needs to be converted
+   * Find employee by employeeId (string sub from Cognito)
+   * Also mask SSN if it has length >= 9
    */
-  public Optional<Employee> getEmployeeById(String userIdStr) {
-    try {
-      UUID userId = UUID.fromString(userIdStr);
-      return employeeRepository.findByUserId(userId).map(employee -> {
-        // 脱敏处理 SSN（示例）
-        if (employee.getSsn() != null && employee.getSsn().length() >= 9) {
-          employee.setSsn("XXX-XX-" + employee.getSsn().substring(7));
-        } else {
-          employee.setSsn("XXX-XX-XXXX");
-        }
-        return employee;
-      });
-    } catch (IllegalArgumentException e) {
-      return Optional.empty();
-    }
+  public Optional<Employee> getEmployeeById(String employeeId) {
+    return employeeRepository.findByEmployeeId(employeeId).map(emp -> {
+      if (emp.getSsn() != null && emp.getSsn().length() >= 9) {
+        emp.setSsn("XXX-XX-" + emp.getSsn().substring(7));
+      } else {
+        emp.setSsn("XXX-XX-XXXX");
+      }
+      return emp;
+    });
   }
 
+  public Map<String, String> getEmployeeNamesByIds(List<String> employeeIds) {
+    return employeeRepository.findByEmployeeIdIn(employeeIds).stream()
+            .collect(Collectors.toMap(Employee::getEmployeeId, Employee::getPreferredName));
+  }
   /**
-   * If this userId does not exist in the database, create an empty shell Employee
-   * If it already exists, return directly.
+   * If not found, create a new record with employeeId. If found, just return it.
    */
-  public Employee initEmployee(String userIdStr) {
-    UUID userId = UUID.fromString(userIdStr);
-    Optional<Employee> existingEmployeeOpt = employeeRepository.findByUserId(userId);
-    if (existingEmployeeOpt.isPresent()) {
-      return existingEmployeeOpt.get();
+  public Employee initEmployee(String employeeId) {
+    Optional<Employee> existing = employeeRepository.findByEmployeeId(employeeId);
+    if (existing.isPresent()) {
+      return existing.get();
     } else {
       Employee newEmp = new Employee();
-      newEmp.setUserId(userId);
+      newEmp.setEmployeeId(employeeId);
       return employeeRepository.save(newEmp);
     }
   }
 
   /**
-   * Update Employee information (only update some editable fields to ensure SSN is not modified)
+   * Update partial fields while keeping SSN read-only
    */
-  public Employee updateEmployee(String userIdStr, Employee updatedEmployee) {
-    UUID userId = UUID.fromString(userIdStr);
-    Optional<Employee> existingEmployeeOpt = employeeRepository.findByUserId(userId);
-    if (existingEmployeeOpt.isPresent()) {
-      Employee existingEmployee = existingEmployeeOpt.get();
+  public Employee updateEmployee(String employeeId, Employee updatedEmployee) {
+    Optional<Employee> existingOpt = employeeRepository.findByEmployeeId(employeeId);
+    if (existingOpt.isPresent()) {
+      Employee existing = existingOpt.get();
 
-      // Keep the original MongoDB id
-      updatedEmployee.setId(existingEmployee.getId());
+      // Keep the same _id in Mongo
+      updatedEmployee.setId(existing.getId());
 
-      // Update the fields that are allowed to be modified
-      existingEmployee.setFirstName(updatedEmployee.getFirstName());
-      existingEmployee.setLastName(updatedEmployee.getLastName());
-      existingEmployee.setPreferredName(updatedEmployee.getPreferredName());
-      existingEmployee.setEmail(updatedEmployee.getEmail());
-      existingEmployee.setCellPhone(updatedEmployee.getCellPhone());
-      existingEmployee.setAlternatePhone(updatedEmployee.getAlternatePhone());
-      existingEmployee.setGender(updatedEmployee.getGender());
-      existingEmployee.setDob(updatedEmployee.getDob());
-      existingEmployee.setHouseId(updatedEmployee.getHouseId());
-      existingEmployee.setDriverLicense(updatedEmployee.getDriverLicense());
-      existingEmployee.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
-      existingEmployee.setStartDate(updatedEmployee.getStartDate());
-      existingEmployee.setEndDate(updatedEmployee.getEndDate());
+      // Keep the same employeeId
+      updatedEmployee.setEmployeeId(existing.getEmployeeId());
 
-      existingEmployee.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
+      // Update allowed fields
+      existing.setFirstName(updatedEmployee.getFirstName());
+      existing.setLastName(updatedEmployee.getLastName());
+      existing.setPreferredName(updatedEmployee.getPreferredName());
+      existing.setEmail(updatedEmployee.getEmail());
+      existing.setCellPhone(updatedEmployee.getCellPhone());
+      existing.setAlternatePhone(updatedEmployee.getAlternatePhone());
+      existing.setGender(updatedEmployee.getGender());
+      existing.setDob(updatedEmployee.getDob());
+      existing.setHouseId(updatedEmployee.getHouseId());
+      existing.setDriverLicense(updatedEmployee.getDriverLicense());
+      existing.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
+      existing.setStartDate(updatedEmployee.getStartDate());
+      existing.setEndDate(updatedEmployee.getEndDate());
+      existing.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
 
-      // Update address, contact person, visa status, and uploaded documents (these fields sent from the front-end are overwritten)
-      existingEmployee.setAddresses(updatedEmployee.getAddresses());
-      existingEmployee.setContacts(updatedEmployee.getContacts());
-      existingEmployee.setVisaStatuses(updatedEmployee.getVisaStatuses());
-      existingEmployee.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
+      // Overwrite these lists
+      existing.setAddresses(updatedEmployee.getAddresses());
+      existing.setContacts(updatedEmployee.getContacts());
+      existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
+      existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
 
-      // Ensure that SSN remains unchanged (read-only)
-      existingEmployee.setSsn(existingEmployee.getSsn());
+      // Keep SSN read-only
+      existing.setSsn(existing.getSsn());
 
-      return employeeRepository.save(existingEmployee);
+      return employeeRepository.save(existing);
     } else {
-      throw new RuntimeException("Employee not found with userId: " + userIdStr);
+      throw new RuntimeException("Employee not found with employeeId: " + employeeId);
     }
   }
 
   /**
-   * Upload files (such as driver's license, etc.) and add the pre signed URL to personal documents
+   * Upload file and add the presigned URL into personalDocuments
    */
-  public String uploadDocument(String userIdStr, MultipartFile file) throws IOException {
-    UUID userId = UUID.fromString(userIdStr);
-    Employee employee = employeeRepository.findByUserId(userId)
-            .orElseThrow(() -> new RuntimeException("Employee not found with userId: " + userIdStr));
+  public String uploadDocument(String employeeId, MultipartFile file) throws IOException {
+    Employee employee = employeeRepository.findByEmployeeId(employeeId)
+            .orElseThrow(() -> new RuntimeException("Employee not found with employeeId: " + employeeId));
 
-    String email = employee.getEmail();
-    if (email == null || email.isEmpty()) {
-      email = userIdStr;
-    }
+    // Prefer using email folder if available, otherwise fallback to employeeId
+    String folderName = (employee.getEmail() != null && !employee.getEmail().isEmpty())
+            ? employee.getEmail() : employeeId;
 
-    String presignedUrl = s3Service.uploadFile(email, file);
+    String presignedUrl = s3Service.uploadFile(folderName, file);
 
     if (employee.getPersonalDocuments() == null) {
       employee.setPersonalDocuments(new ArrayList<>());
@@ -142,14 +138,20 @@ public class EmployeeService {
   }
 
   /**
-   * Search for roommates under the same HouseID
+   * Get roommates by houseId
    */
   public List<Employee> getRoommates(String houseId) {
     return employeeRepository.findEmployeesByHouseId(houseId);
   }
 
-  public Optional<Employee> getEmployeeByUserId(String userIdStr) {
-    UUID userId = UUID.fromString(userIdStr);
-    return employeeRepository.findByUserId(userId);
+  public Map<Integer, List<Employee>> getRoommatesByHouseIds(List<Integer> houseIds) {
+    // Retrieve all employees for the given house IDs
+    List<Employee> allEmployees = employeeRepository.findByHouseIdIn(houseIds.stream()
+            .map(String::valueOf) // Convert Integer IDs to String
+            .collect(Collectors.toList()));
+
+    // Group employees by houseId
+    return allEmployees.stream()
+            .collect(Collectors.groupingBy(emp -> Integer.valueOf(emp.getHouseId())));
   }
 }

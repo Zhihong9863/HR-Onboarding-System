@@ -4,9 +4,9 @@ import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+
 import java.time.LocalDate;
 import java.util.List;
-import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -16,10 +16,13 @@ import java.util.UUID;
 public class Employee {
 
   @Id
-  private String id;
+  private String id; // Mongo _id
 
   @Field("UserID")
-  private String userId;
+  private String userId; // Store Cognito sub as string
+
+  @Field("employee_id")
+  private String employeeId; // Store Cognito sub as string
 
   @Field("FirstName")
   private String firstName;

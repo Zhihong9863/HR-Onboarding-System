@@ -55,28 +55,64 @@ const HRPage = () => {
         }
     ]);
 
-    useEffect(() => {
-        fetch('http://localhost:8080/houses/landlord',
-            {headers: {
+
+    const fetchEmployeeNames = (employeeIds) => {
+        if (employeeIds.length === 0) return;
+
+        const url = new URL("http://localhost:8080/employees/names");
+        employeeIds.forEach(id => url.searchParams.append("ids", id));
+
+        fetch("http://localhost:8080/employees/names", {
+            method: "POST",
+            headers: {
                 "Authorization": `Basic ${credentials}`,
                 "Content-Type": "application/json"
-            }})
-            .then(response => response.json())
-            .then(data => setLandlords(data))
-            .catch(error => console.error('Error fetching landlords:', error));
-    }, []);
+            },
+            body: JSON.stringify({ ids: employeeIds })
+        })
+        .then(response => response.json())
+        .then(data => setEmployeeNames(data))
+        .catch(error => console.error('Error fetching employee names:', error));
+    };
 
+    const [employeeNames, setEmployeeNames] = useState({});
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [isHouseModalVisible, setIsHouseModalVisible] = useState(false);
     const [isFacilityModalVisible, setIsFacilityModalVisible] = useState(false);
     const [selectedLandlordId, setSelectedLandlordId] = useState(null);
     const [selectedHouseId, setSelectedHouseId] = useState(null);
     const [newLandlord, setNewLandlord] = useState({ firstName: '', lastName: '', email: '', cellPhone: '', houses: [] });
-    const [newHouse, setNewHouse] = useState({ address: '', maxOccupant: '' });
+    const [newHouse, setNewHouse] = useState({ address: '', maxOccupant: '' ,beds: 0, tables: 0, mattresses: 0, chairs: 0, employees: [] });
     const [newFacility, setNewFacility] = useState({ type: '', description: '', quantity: '' });
     const [form] = Form.useForm();
     const [houseForm] = Form.useForm();
     const [facilityForm] = Form.useForm();
+
+    useEffect(() => {
+        fetch('http://localhost:8080/houses/landlord', {
+            headers: {
+                "Authorization": `Basic ${credentials}`,
+                "Content-Type": "application/json"
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                setLandlords(data);
+                const employeeIds = new Set();
+                data.forEach(landlord =>
+                    landlord.houses.forEach(house => {
+                        house.facilities.forEach(facility => {
+                            facility.facilityReports.forEach(report => {
+                                employeeIds.add(report.employeeId);
+                                report.reportDetails.forEach(detail => employeeIds.add(detail.employeeId));
+                            });
+                        });
+                    })
+                );
+                fetchEmployeeNames(Array.from(employeeIds));
+            })
+            .catch(error => console.error('Error fetching landlords:', error));
+    }, []);
 
     const addLandlord = () => {
         setLandlords([...landlords, { id: Date.now(), ...newLandlord }]);
@@ -87,23 +123,58 @@ const HRPage = () => {
 
     const addHouse = () => {
         if (selectedLandlordId !== null) {
-            setLandlords(prevLandlords => prevLandlords.map(landlord =>
-                landlord.id === selectedLandlordId
-                    ? { ...landlord, houses: [...landlord.houses, { id: Date.now(), ...newHouse, currentResidents: 0, facilities: [] }] }
-                    : landlord
-            ));
-            setIsHouseModalVisible(false);
-            setNewHouse({ address: '', maxOccupant: '' });
-            houseForm.resetFields();
+            const houseWithLandlord = { ...newHouse, landlordId: selectedLandlordId };
+            fetch('http://localhost:8080/houses', {
+                headers: {
+                    "Authorization": `Basic ${credentials}`,
+                    "Content-Type": "application/json"
+                },
+                method: 'POST',
+                body: JSON.stringify(houseWithLandlord)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => { throw new Error(err.message || 'Failed to add house'); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                setLandlords(prevLandlords => prevLandlords.map(landlord =>
+                    landlord.id === selectedLandlordId
+                        ? { ...landlord, houses: [...landlord.houses, data] }
+                        : landlord
+                ));
+                setIsHouseModalVisible(false);
+                setNewHouse({ address: '', maxOccupant: '', beds: 0, tables: 0, mattresses: 0, chairs: 0, employees: [] });
+                houseForm.resetFields();
+            })
+            .catch(error => console.error('Error adding house:', error.message));
         }
     };
 
     const deleteHouse = (landlordId, houseId) => {
-        setLandlords(prevLandlords => prevLandlords.map(landlord =>
-            landlord.id === landlordId
-                ? { ...landlord, houses: landlord.houses.filter(house => house.id !== houseId) }
-                : landlord
-        ));
+        fetch(`http://localhost:8080/houses/${houseId}`, {
+            headers: {
+                "Authorization": `Basic ${credentials}`,
+                "Content-Type": "application/json"
+            },
+            method: 'DELETE'
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => { throw new Error(err.message || 'Failed to delete house'); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log(data);
+                setLandlords(prevLandlords => prevLandlords.map(landlord =>
+                    landlord.id === landlordId
+                        ? { ...landlord, houses: landlord.houses.filter(house => house.id !== houseId) }
+                        : landlord
+                ));
+            })
+            .catch(error => console.error('Error deleting house:', error.message));
     };
 
     const addFacility = () => {
@@ -131,22 +202,25 @@ const HRPage = () => {
                         <p className="text-gray-700">Phone: {landlord.cellPhone}</p>
                         <h3 className="text-lg font-semibold mt-4">Houses</h3>
                         <Collapse className="bg-gray-50 rounded">
-                            {landlord.houses.map((house) => (
+                            {landlord.houses?.map((house) => (
                                 <Panel
                                     header={<span className="text-lg font-medium text-green-600">{house.address}</span>}
                                     key={house.id}>
                                     <p><strong>Address:</strong> {house.address}</p>
-                                    <p><strong>Number of Current Residents:</strong> {house.currentResidents}</p>
+                                    <p><strong>Number of Current Residents:</strong> {house.employees?.length || 0}</p>
                                     <p><strong>Number of beds:</strong> {house.beds}</p>
                                     <p><strong>Number of mattresses:</strong> {house.mattresses}</p>
                                     <p><strong>Number of tables:</strong> {house.tables}</p>
                                     <p><strong>Number of chairs:</strong> {house.chairs}</p>
-                                    <Button onClick={() => {setSelectedHouseId(house.id);setIsFacilityModalVisible(true);}} type="default" className="mt-2">
-                                        Add Facility
-                                    </Button>
+                                    {/*<Button onClick={() => {*/}
+                                    {/*    setSelectedHouseId(house.id);*/}
+                                    {/*    setIsFacilityModalVisible(true);*/}
+                                    {/*}} type="default" className="mt-2">*/}
+                                    {/*    Add Facility*/}
+                                    {/*</Button>*/}
                                     <h4 className="text-lg font-semibold mt-4">Facilities</h4>
                                     <Collapse className="bg-gray-50 rounded">
-                                        {house.facilities.map((facility) => (
+                                        {house.facilities?.map((facility) => (
                                             <Panel header={<span
                                                 className="text-md font-medium text-yellow-600">{facility.type}</span>}
                                                    key={facility.id}>
@@ -154,13 +228,14 @@ const HRPage = () => {
                                                 <p><strong>Quantity:</strong> {facility.quantity}</p>
                                                 <h5 className="text-lg font-semibold mt-4">Facility report</h5>
                                                 <Collapse className="bg-gray-50 rounded">
-                                                    {facility.facilityReports.map((report) => (
+                                                    {facility.facilityReports?.map((report) => (
                                                         <Panel header={<span
                                                             className="text-md font-medium text-red-600">{report.title}</span>}
                                                                key={report.id}>
                                                             <p><strong>Description:</strong> {report.description}</p>
                                                             <p><strong>Status:</strong> {report.status}</p>
                                                             <p><strong>Date:</strong> {new Date(report.createDate).toLocaleString()}</p>
+                                                            <p><strong>Who:</strong> {employeeNames[report.employeeId] || report.employeeId}</p>
                                                             <h5 className="text-lg font-semibold mt-4">Comments</h5>
                                                             <Collapse className="bg-gray-50 rounded">
                                                                 {report.reportDetails.map((detail) => (
@@ -169,13 +244,26 @@ const HRPage = () => {
                                                                            key={detail.id}>
                                                                         <p><strong>Comment:</strong> {detail.comment}</p>
                                                                         <p><strong>Date:</strong> {new Date(detail.createDate).toLocaleString()}</p>
-                                                                        <p><strong>Who:</strong> {detail.employeeId}</p>
+                                                                        <p><strong>Who:</strong> {employeeNames[detail.employeeId] || detail.employeeId}</p>
                                                                     </Panel>
                                                                 ))}
                                                             </Collapse>
                                                         </Panel>
                                                     ))}
                                                 </Collapse>
+                                            </Panel>
+                                        ))}
+                                    </Collapse>
+                                    <h4 className="text-lg font-semibold mt-4">Employees</h4>
+                                    <Collapse className="bg-gray-50 rounded">
+                                        {house.employees.map((employee) => (
+                                            <Panel header={<span
+                                                className="text-md font-medium text-purple-600">{employee.preferredName}</span>}
+                                                   key={employee.id}>
+                                                <p><strong>Name:</strong> {employee.preferredName}</p>
+                                                <p><strong>Phone:</strong> {employee.cellPhone}</p>
+                                                <p><strong>Email:</strong> {employee.email}</p>
+                                                <p><strong>Car:</strong> TBD</p>
                                             </Panel>
                                         ))}
                                     </Collapse>
@@ -218,6 +306,18 @@ const HRPage = () => {
                     </Form.Item>
                     <Form.Item label="Max Occupant" name="maxOccupant">
                         <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, maxOccupant: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Beds" name="beds">
+                        <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, beds: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Mattresses" name="mattresses">
+                        <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, mattresses: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Tables" name="tables">
+                        <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, tables: e.target.value })} />
+                    </Form.Item>
+                    <Form.Item label="Chairs" name="chairs">
+                        <Input type="number" onChange={(e) => setNewHouse({ ...newHouse, chairs: e.target.value })} />
                     </Form.Item>
                 </Form>
             </Modal>

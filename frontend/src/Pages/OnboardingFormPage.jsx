@@ -29,7 +29,7 @@ const OnboardingFormPage = () => {
         visaEndDate: "",
         driverLicenseNumber: "",
         driverLicenseExpiration: "",
-        driverLicenseFile: "", // URL returned from file upload (presigned link)
+        driverLicenseFile: "", // URL returned from file upload
         referenceFirstName: "",
         referenceLastName: "",
         referenceMiddleName: "",
@@ -50,7 +50,7 @@ const OnboardingFormPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
 
-    // As soon as enter the page, first initEmployee to ensure that MongoDB has a record
+    // As soon as enter the page, initEmployee to ensure MongoDB has a record
     useEffect(() => {
         if (user && user.employeeId) {
             fetch(`http://localhost:8081/employees/init/${user.employeeId}`, {
@@ -73,7 +73,7 @@ const OnboardingFormPage = () => {
         return regex.test(value);
     };
 
-    // Upload file interface (call employee service, port 8081), carrying Authorization header
+    // Upload file interface (call employee-service, port 8081), carrying Authorization header
     const uploadFile = async (fieldName, file) => {
         const fileData = new FormData();
         fileData.append("file", file);
@@ -132,14 +132,14 @@ const OnboardingFormPage = () => {
     };
 
     /**
-     *  Submit the entire form:
-     *  1.  Update Employee Service (PUT/employees/profile/update/{userId}) first
-     *  2.  Call Application Service again (POST/applications)
+     * Submit entire form:
+     *  1) Update employee in MongoDB
+     *  2) Then create application in MySQL
      */
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.firstName || !formData.lastName || !formData.preferredName) {
-            setError("Please fill in all required fields.");
+            setError("Please fill in all required fields (first/last/preferred name).");
             return;
         }
         if (formData.ssn && !validateSSN(formData.ssn)) {
@@ -148,7 +148,7 @@ const OnboardingFormPage = () => {
         }
 
         try {
-            // 1) Update employee information in MongoDB first
+            // 1) Update employee in MongoDB
             const employeeToUpdate = {
                 firstName: formData.firstName,
                 lastName: formData.lastName,
@@ -158,7 +158,7 @@ const OnboardingFormPage = () => {
                 alternatePhone: formData.workPhone,
                 gender: formData.gender,
                 ssn: formData.ssn,
-                // ...
+                // You can also map DOB, driverLicenseNumber, etc. if needed
             };
 
             const empUpdateRes = await fetch(
@@ -177,7 +177,7 @@ const OnboardingFormPage = () => {
                 throw new Error("Failed to update employee record: " + errMsg);
             }
 
-            // 2) Then call application service and save the form to MySQL
+            // 2) Then call application-service, save form to MySQL
             const response = await fetch("http://localhost:8082/applications", {
                 method: "POST",
                 headers: {
@@ -197,14 +197,14 @@ const OnboardingFormPage = () => {
                 throw new Error(errMsg);
             }
 
-            // After successful submission, jump to
-            navigate("/onboarding");
+            // After successful submission, go to "Documentation" page
+            navigate("/onboarding/documents");
         } catch (err) {
             setError(err.message);
         }
     };
 
-    // Determine whether to use<img>preview or<a>link based on the file suffix
+    // Render file preview (image or link)
     const renderFilePreview = (fileUrl) => {
         if (!fileUrl) return null;
         const lowerUrl = fileUrl.toLowerCase();
@@ -222,7 +222,7 @@ const OnboardingFormPage = () => {
                 />
             );
         }
-        // If it is pdf/doc/docx, etc., provide a link
+        // If it's pdf/doc/docx, etc., give a link
         return (
             <a
                 href={fileUrl}
@@ -237,13 +237,11 @@ const OnboardingFormPage = () => {
 
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
-
+            {/* Could add a heading here if desired */}
             <div className="flex flex-1 p-4">
-                {/* Left side step navigation */}
+                {/* Left side steps */}
                 <div className="hidden md:block w-1/4 p-6 bg-white rounded-lg shadow-lg">
-                    <h2 className="text-2xl font-bold mb-4 text-blue-700">
-                        Onboarding Steps
-                    </h2>
+                    <h2 className="text-2xl font-bold mb-4 text-blue-700">Onboarding Steps</h2>
                     <ol className="space-y-3">
                         <li
                             className={`p-3 rounded ${
@@ -276,7 +274,7 @@ const OnboardingFormPage = () => {
                     </ol>
                 </div>
 
-                {/* Right side form content */}
+                {/* Right side form */}
                 <div className="flex-1 p-4 md:p-8">
                     <div className="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-xl">
                         <h2 className="text-3xl font-bold text-center text-blue-700 mb-6">
@@ -288,13 +286,11 @@ const OnboardingFormPage = () => {
                             {/* Step 1: Personal Info */}
                             {currentStep === 1 && (
                                 <div>
-                                    <h3 className="text-2xl font-semibold mb-4">
-                                        Personal Information
-                                    </h3>
+                                    <h3 className="text-2xl font-semibold mb-4">Personal Information</h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                First Name *
+                                            <label className="block mb-2 font-bold">
+                                                First Name <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
@@ -306,8 +302,8 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Last Name *
+                                            <label className="block mb-2 font-bold">
+                                                Last Name <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
@@ -319,9 +315,7 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Middle Name
-                                            </label>
+                                            <label className="block mb-2 font-medium">Middle Name</label>
                                             <input
                                                 type="text"
                                                 name="middleName"
@@ -331,8 +325,8 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Preferred Name *
+                                            <label className="block mb-2 font-bold">
+                                                Preferred Name <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
@@ -346,16 +340,13 @@ const OnboardingFormPage = () => {
                                     </div>
 
                                     <div className="mb-6">
-                                        <label className="block mb-2 font-medium">
-                                            Profile Picture
-                                        </label>
+                                        <label className="block mb-2 font-medium">Profile Picture (Optional)</label>
                                         <input
                                             type="file"
                                             name="profilePicture"
                                             onChange={handleChange}
                                             className="w-full p-2 border rounded"
                                         />
-
                                         {formData.profilePicture && (
                                             <div className="mt-3">
                                                 {renderFilePreview(formData.profilePicture)}
@@ -388,14 +379,10 @@ const OnboardingFormPage = () => {
                             {/* Step 2: Contact & Address */}
                             {currentStep === 2 && (
                                 <div>
-                                    <h3 className="text-2xl font-semibold mb-4">
-                                        Contact & Address
-                                    </h3>
+                                    <h3 className="text-2xl font-semibold mb-4">Contact & Address</h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Apartment/Unit
-                                            </label>
+                                            <label className="block mb-2 font-medium">Apartment/Unit</label>
                                             <input
                                                 type="text"
                                                 name="addressApt"
@@ -447,9 +434,7 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Cell Phone
-                                            </label>
+                                            <label className="block mb-2 font-medium">Cell Phone</label>
                                             <input
                                                 type="text"
                                                 name="cellPhone"
@@ -459,9 +444,7 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Work Phone
-                                            </label>
+                                            <label className="block mb-2 font-medium">Work Phone</label>
                                             <input
                                                 type="text"
                                                 name="workPhone"
@@ -471,9 +454,7 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">
-                                                Email (Read Only)
-                                            </label>
+                                            <label className="block mb-2 font-medium">Email (Read Only)</label>
                                             <input
                                                 type="email"
                                                 name="email"
@@ -515,9 +496,7 @@ const OnboardingFormPage = () => {
                             {/* Step 3: Work & Immigration */}
                             {currentStep === 3 && (
                                 <div>
-                                    <h3 className="text-2xl font-semibold mb-4">
-                                        Work & Immigration
-                                    </h3>
+                                    <h3 className="text-2xl font-semibold mb-4">Work & Immigration</h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
                                             <label className="block mb-2 font-medium">Car Make</label>
@@ -550,7 +529,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">SSN</label>
+                                            <label className="block mb-2 font-bold">
+                                                SSN (xxx-xx-xxxx)
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="ssn"
@@ -593,7 +574,7 @@ const OnboardingFormPage = () => {
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                US Citizen?
+                                                Are you a citizen or permanent resident?
                                             </label>
                                             <select
                                                 name="citizen"
@@ -602,21 +583,22 @@ const OnboardingFormPage = () => {
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                                             >
                                                 <option value="">--Select--</option>
-                                                <option value="Yes">Yes</option>
+                                                <option value="Yes">Yes (Green Card / Citizen)</option>
                                                 <option value="No">No</option>
                                             </select>
                                         </div>
 
-                                        {/* If not a US citizen, display visa information */}
+                                        {/* If not a US citizen, show visa fields */}
                                         {formData.citizen === "No" && (
                                             <>
                                                 <div>
                                                     <label className="block mb-2 font-medium">
-                                                        Visa Type
+                                                        What is your work authorization?
                                                     </label>
                                                     <input
                                                         type="text"
                                                         name="visaType"
+                                                        placeholder="H1-B, L2, F1(CPT/OPT), etc."
                                                         value={formData.visaType}
                                                         onChange={handleChange}
                                                         className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -675,7 +657,7 @@ const OnboardingFormPage = () => {
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Driver License File
+                                                Upload Driver License Copy
                                             </label>
                                             <input
                                                 type="file"
@@ -801,6 +783,7 @@ const OnboardingFormPage = () => {
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                                             />
                                         </div>
+
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Emergency First Name

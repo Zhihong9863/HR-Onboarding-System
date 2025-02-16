@@ -45,7 +45,7 @@ const LoginPage = () => {
             login(token);
 
             if (isHR) {
-                navigate("/HRhome");
+                navigate("/hr/home");
             } else {
                 navigate("/home");
             }

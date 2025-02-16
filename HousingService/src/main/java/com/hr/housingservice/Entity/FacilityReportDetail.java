@@ -27,7 +27,7 @@ public class FacilityReportDetail {
     @JsonBackReference
     private FacilityReport facilityReport;
 
-    @Column(name = "employee_id", length = 24)
+    @Column(name = "employee_id")
     private String employeeId;
 
     @Column(name = "comment")
@@ -41,5 +41,7 @@ public class FacilityReportDetail {
     @Column(name = "last_modified_date", nullable = false)
     private LocalDateTime lastModificationDate;
 
+    @Transient
+    private String author;
 }
 
