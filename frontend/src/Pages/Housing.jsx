@@ -50,14 +50,15 @@ const Housing = () => {
 
             // Collect employee IDs
             const employeeIds = new Set();
+            employeeIds.add(loggedInEmployeeId);
             data.facilities.forEach(facility => {
                 facility.facilityReports.forEach(report => {
                     employeeIds.add(report.employeeId);
                     report.reportDetails.forEach(detail => employeeIds.add(detail.employeeId));
                 });
             });
-
-            if (employeeIds.size > 0) {
+            // Fetch employee names
+            if (employeeIds.size > 1) {
                 fetchEmployeeNames(Array.from(employeeIds));
             }
 
@@ -164,6 +165,7 @@ const Housing = () => {
             });
             if (!res.ok) throw new Error("Failed to create facility report");
             await res.json();
+            setFacilityReports(prevReports => [...prevReports, {}]);
             setNewReport({ title: "", description: "", facilityId: "" });
             fetchData();
         } catch (err) {
