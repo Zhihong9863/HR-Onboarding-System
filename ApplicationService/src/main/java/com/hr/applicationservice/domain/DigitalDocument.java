@@ -10,12 +10,11 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class DigitalDocument {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "employee_id", nullable = false)
+    @Column(name = "employee_id", nullable = false, length = 255)
     private String employeeId;
 
     @Column(name = "type")
@@ -24,7 +23,8 @@ public class DigitalDocument {
     @Column(name = "is_required")
     private Boolean isRequired;
 
-    @Column(name = "path")
+    // 改为 TEXT 或者指定更大 length
+    @Column(name = "path", columnDefinition = "TEXT")
     private String path;
 
     @Column(name = "description", length = 1024)

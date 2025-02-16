@@ -8,7 +8,8 @@ const OnboardingFormPage = () => {
         lastName: "",
         middleName: "",
         preferredName: "",
-        profilePicture: "", // URL returned from file upload (presigned link)
+        // For files, we store the temp pre-signed URL (uploaded to temp folder)
+        profilePicture: "",
         addressApt: "",
         street: "",
         city: "",
@@ -29,7 +30,7 @@ const OnboardingFormPage = () => {
         visaEndDate: "",
         driverLicenseNumber: "",
         driverLicenseExpiration: "",
-        driverLicenseFile: "", // URL returned from file upload
+        driverLicenseFile: "",
         referenceFirstName: "",
         referenceLastName: "",
         referenceMiddleName: "",
@@ -44,15 +45,18 @@ const OnboardingFormPage = () => {
         emergencyRelationship: "",
     });
 
+    // Additional documents in Step 5 – these are also uploaded to temp (if any)
+    const [additionalDocs, setAdditionalDocs] = useState([]);
     const [currentStep, setCurrentStep] = useState(1);
     const [error, setError] = useState("");
     const [ssnError, setSsnError] = useState("");
     const navigate = useNavigate();
     const { user } = useAuth();
 
-    // As soon as enter the page, initEmployee to ensure MongoDB has a record
+    // Preload employee info
     useEffect(() => {
         if (user && user.employeeId) {
+            // Ensure employee record exists
             fetch(`http://localhost:8081/employees/init/${user.employeeId}`, {
                 method: "POST",
                 headers: {
@@ -60,26 +64,80 @@ const OnboardingFormPage = () => {
                 },
             })
                 .then((res) => res.json())
-                .then((data) => {
-                    console.log("initEmployee done:", data);
-                })
+                .then((data) => console.log("initEmployee done:", data))
                 .catch((err) => console.error("initEmployee error:", err));
+
+            // Fetch existing employee info and prefill form
+            fetch(`http://localhost:8081/employees/${user.employeeId}`, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+            })
+                .then((res) => {
+                    if (!res.ok) throw new Error("Failed to fetch employee info");
+                    return res.json();
+                })
+                .then((emp) => {
+                    setFormData((prev) => ({
+                        ...prev,
+                        firstName: emp.firstName || "",
+                        lastName: emp.lastName || "",
+                        middleName: emp.middleName || "",
+                        preferredName: emp.preferredName || "",
+                        profilePicture: emp.profilePicture || "",
+                        addressApt: emp.addressApt || "",
+                        street: emp.street || "",
+                        city: emp.city || "",
+                        state: emp.state || "",
+                        zip: emp.zip || "",
+                        cellPhone: emp.cellPhone || "",
+                        workPhone: emp.alternatePhone || "",
+                        carMake: emp.carMake || "",
+                        carModel: emp.carModel || "",
+                        carColor: emp.carColor || "",
+                        email: emp.email || "",
+                        ssn: emp.ssn || "",
+                        dob: emp.dob || "",
+                        gender: emp.gender || "",
+                        citizen: emp.citizen || "",
+                        visaType: emp.visaType || "",
+                        visaStartDate: emp.visaStartDate || "",
+                        visaEndDate: emp.visaEndDate || "",
+                        driverLicenseNumber: emp.driverLicenseNumber || "",
+                        driverLicenseExpiration: emp.driverLicenseExpiration || "",
+                        driverLicenseFile: emp.driverLicenseFile || "",
+                        referenceFirstName: emp.referenceFirstName || "",
+                        referenceLastName: emp.referenceLastName || "",
+                        referenceMiddleName: emp.referenceMiddleName || "",
+                        referencePhone: emp.referencePhone || "",
+                        referenceEmail: emp.referenceEmail || "",
+                        referenceRelationship: emp.referenceRelationship || "",
+                        emergencyFirstName: emp.emergencyFirstName || "",
+                        emergencyLastName: emp.emergencyLastName || "",
+                        emergencyMiddleName: emp.emergencyMiddleName || "",
+                        emergencyPhone: emp.emergencyPhone || "",
+                        emergencyEmail: emp.emergencyEmail || "",
+                        emergencyRelationship: emp.emergencyRelationship || "",
+                    }));
+                })
+                .catch((err) => console.error("Fetching employee info error:", err));
         }
     }, [user]);
 
-    // Verify SSN format: 123-45-6789
+    // Validate SSN
     const validateSSN = (value) => {
         const regex = /^\d{3}-\d{2}-\d{4}$/;
         return regex.test(value);
     };
 
-    // Upload file interface (call employee-service, port 8081), carrying Authorization header
+    // ------------------- Upload file to temp folder -------------------
     const uploadFile = async (fieldName, file) => {
         const fileData = new FormData();
         fileData.append("file", file);
         try {
+            // 注意这里的URL改成 /employees/${employeeId}/upload-temp
             const res = await fetch(
-                `http://localhost:8081/employees/upload/${user.employeeId}`,
+                `http://localhost:8081/employees/${user.employeeId}/upload-temp`,
                 {
                     method: "POST",
                     body: fileData,
@@ -92,7 +150,6 @@ const OnboardingFormPage = () => {
                 throw new Error("File upload failed");
             }
             const data = await res.json();
-            // data.fileUrl is the 'pre signed URL' returned by the backend
             setFormData((prev) => ({ ...prev, [fieldName]: data.fileUrl }));
         } catch (err) {
             console.error("Upload failed:", err);
@@ -100,6 +157,38 @@ const OnboardingFormPage = () => {
         }
     };
 
+    // Special upload for additional documents (also use temp endpoint)
+    const uploadAdditionalFile = async (index, file) => {
+        const fileData = new FormData();
+        fileData.append("file", file);
+        try {
+            const res = await fetch(
+                `http://localhost:8081/employees/${user.employeeId}/upload-temp`,
+                {
+                    method: "POST",
+                    body: fileData,
+                    headers: {
+                        Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                    },
+                }
+            );
+            if (!res.ok) {
+                throw new Error("File upload failed");
+            }
+            const data = await res.json();
+            const key = `temp/${user.employeeId}/${file.name}`;
+            setAdditionalDocs((prevDocs) => {
+                const newDocs = [...prevDocs];
+                newDocs[index] = { ...newDocs[index], fileUrl: data.fileUrl, key };
+                return newDocs;
+            });
+        } catch (err) {
+            console.error("Upload failed:", err);
+            setError("File upload error. Please try again.");
+        }
+    };
+
+    // ------------------- Process input changes -------------------
     const handleChange = async (e) => {
         const { name, value, type, files } = e.target;
         if (type === "file" && files && files[0]) {
@@ -117,50 +206,75 @@ const OnboardingFormPage = () => {
         setError("");
     };
 
-    const handleNext = () => {
-        setCurrentStep((prev) => prev + 1);
+    // File input for additional documents in form page
+    const handleAdditionalDocFileChange = (index, e) => {
+        const file = e.target.files[0];
+        if (file) {
+            uploadAdditionalFile(index, file);
+        }
     };
 
-    const handlePrevious = () => {
-        setCurrentStep((prev) => prev - 1);
-    };
-
-    // Save draft (frontend demo only)
+    // ------------------- Multi-step form controls -------------------
+    const handleNext = () => setCurrentStep((prev) => prev + 1);
+    const handlePrevious = () => setCurrentStep((prev) => prev - 1);
     const handleSaveDraft = () => {
-        console.log("Saving draft data:", formData);
-        alert("Draft saved (this is a front-end demo).");
+        console.log("Saving draft data (front-end only):", formData, additionalDocs);
+        alert("Draft saved (front-end demo only).");
     };
 
-    /**
-     * Submit entire form:
-     *  1) Update employee in MongoDB
-     *  2) Then create application in MySQL
-     */
+    // ------------------- Final submission -------------------
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.firstName || !formData.lastName || !formData.preferredName) {
-            setError("Please fill in all required fields (first/last/preferred name).");
+            setError("Please fill in all required fields (first/last/preferred).");
             return;
         }
         if (formData.ssn && !validateSSN(formData.ssn)) {
             setError("Please enter a valid SSN (e.g., 123-45-6789).");
             return;
         }
-
         try {
-            // 1) Update employee in MongoDB
+            // Update Employee – note: files here are the temp file URLs
             const employeeToUpdate = {
                 firstName: formData.firstName,
                 lastName: formData.lastName,
+                middleName: formData.middleName,
                 preferredName: formData.preferredName,
-                email: formData.email,
+                profilePicture: formData.profilePicture,
+                addressApt: formData.addressApt,
+                street: formData.street,
+                city: formData.city,
+                state: formData.state,
+                zip: formData.zip,
                 cellPhone: formData.cellPhone,
                 alternatePhone: formData.workPhone,
-                gender: formData.gender,
+                carMake: formData.carMake,
+                carModel: formData.carModel,
+                carColor: formData.carColor,
+                email: formData.email,
                 ssn: formData.ssn,
-                // You can also map DOB, driverLicenseNumber, etc. if needed
+                dob: formData.dob,
+                gender: formData.gender,
+                citizen: formData.citizen,
+                visaType: formData.visaType,
+                visaStartDate: formData.visaStartDate,
+                visaEndDate: formData.visaEndDate,
+                driverLicenseNumber: formData.driverLicenseNumber,
+                driverLicenseExpiration: formData.driverLicenseExpiration,
+                driverLicenseFile: formData.driverLicenseFile,
+                referenceFirstName: formData.referenceFirstName,
+                referenceLastName: formData.referenceLastName,
+                referenceMiddleName: formData.referenceMiddleName,
+                referencePhone: formData.referencePhone,
+                referenceEmail: formData.referenceEmail,
+                referenceRelationship: formData.referenceRelationship,
+                emergencyFirstName: formData.emergencyFirstName,
+                emergencyLastName: formData.emergencyLastName,
+                emergencyMiddleName: formData.emergencyMiddleName,
+                emergencyPhone: formData.emergencyPhone,
+                emergencyEmail: formData.emergencyEmail,
+                emergencyRelationship: formData.emergencyRelationship,
             };
-
             const empUpdateRes = await fetch(
                 `http://localhost:8081/employees/profile/update/${user.employeeId}`,
                 {
@@ -176,112 +290,93 @@ const OnboardingFormPage = () => {
                 const errMsg = await empUpdateRes.text();
                 throw new Error("Failed to update employee record: " + errMsg);
             }
-
-            // 2) Then call application-service, save form to MySQL
-            const response = await fetch("http://localhost:8082/applications", {
-                method: "POST",
+            // Check/create application (status remains DRAFT)
+            let existingApp = null;
+            try {
+                const checkRes = await fetch(
+                    `http://localhost:8082/applications/employee/${user.employeeId}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                        },
+                    }
+                );
+                if (checkRes.ok) {
+                    existingApp = await checkRes.json();
+                }
+            } catch (err) {
+                console.log("No existing application or error fetching it:", err);
+            }
+            let appUrl = "http://localhost:8082/applications";
+            let appMethod = "POST";
+            const appBody = {
+                employeeId: user.employeeId,
+                applicationType: "Onboarding",
+                comment: "User submitted/updated onboarding form",
+                status: "DRAFT",
+                data: formData,
+            };
+            if (existingApp && (existingApp.status === "REJECTED" || existingApp.status === "DRAFT")) {
+                appUrl = `http://localhost:8082/applications/employee/${user.employeeId}`;
+                appMethod = "PUT";
+            }
+            const appRes = await fetch(appUrl, {
+                method: appMethod,
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
-                body: JSON.stringify({
-                    employeeId: user ? user.employeeId : "currentUserId",
-                    comment: "Initial onboarding application submission",
-                    applicationType: "Onboarding",
-                    data: formData,
-                }),
+                body: JSON.stringify(appBody),
             });
-
-            if (!response.ok) {
-                const errMsg = await response.text();
-                throw new Error(errMsg);
+            if (!appRes.ok) {
+                const errMsg = await appRes.text();
+                throw new Error("Failed to create/update application: " + errMsg);
             }
-
-            // After successful submission, go to "Documentation" page
-            navigate("/onboarding/documents");
+            // Files remain in temp; final confirmation is handled in Documents page.
+            navigate("/onboarding");
         } catch (err) {
             setError(err.message);
         }
     };
 
-    // Render file preview (image or link)
-    const renderFilePreview = (fileUrl) => {
+    // ------------------- Render file preview -------------------
+    function renderFilePreview(fileUrl) {
         if (!fileUrl) return null;
-        const lowerUrl = fileUrl.toLowerCase();
-        if (
-            lowerUrl.endsWith(".jpg") ||
-            lowerUrl.endsWith(".jpeg") ||
-            lowerUrl.endsWith(".png") ||
-            lowerUrl.endsWith(".gif")
-        ) {
-            return (
-                <img
-                    src={fileUrl}
-                    alt="Preview"
-                    className="h-24 w-24 object-cover rounded-full border"
-                />
-            );
-        }
-        // If it's pdf/doc/docx, etc., give a link
         return (
-            <a
-                href={fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 underline"
-            >
-                Preview File
+            <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+                Preview
             </a>
         );
+    }
+
+
+    const handleAddAdditionalDoc = () => {
+        setAdditionalDocs((prev) => [...prev, { fileUrl: "" }]);
+    };
+
+    const handleRemoveAdditionalDoc = (index) => {
+        setAdditionalDocs((prev) => prev.filter((_, i) => i !== index));
     };
 
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
-            {/* Could add a heading here if desired */}
             <div className="flex flex-1 p-4">
-                {/* Left side steps */}
+                {/* Left Steps */}
                 <div className="hidden md:block w-1/4 p-6 bg-white rounded-lg shadow-lg">
                     <h2 className="text-2xl font-bold mb-4 text-blue-700">Onboarding Steps</h2>
                     <ol className="space-y-3">
-                        <li
-                            className={`p-3 rounded ${
-                                currentStep === 1 ? "bg-blue-100 font-bold" : "bg-gray-100"
-                            }`}
-                        >
-                            1. Personal Info
-                        </li>
-                        <li
-                            className={`p-3 rounded ${
-                                currentStep === 2 ? "bg-blue-100 font-bold" : "bg-gray-100"
-                            }`}
-                        >
-                            2. Contact & Address
-                        </li>
-                        <li
-                            className={`p-3 rounded ${
-                                currentStep === 3 ? "bg-blue-100 font-bold" : "bg-gray-100"
-                            }`}
-                        >
-                            3. Work & Immigration
-                        </li>
-                        <li
-                            className={`p-3 rounded ${
-                                currentStep === 4 ? "bg-blue-100 font-bold" : "bg-gray-100"
-                            }`}
-                        >
-                            4. References & Emergency
-                        </li>
+                        <li className={`p-3 rounded ${currentStep === 1 ? "bg-blue-100 font-bold" : "bg-gray-100"}`}>1. Personal Info</li>
+                        <li className={`p-3 rounded ${currentStep === 2 ? "bg-blue-100 font-bold" : "bg-gray-100"}`}>2. Contact & Address</li>
+                        <li className={`p-3 rounded ${currentStep === 3 ? "bg-blue-100 font-bold" : "bg-gray-100"}`}>3. Work & Immigration</li>
+                        <li className={`p-3 rounded ${currentStep === 4 ? "bg-blue-100 font-bold" : "bg-gray-100"}`}>4. References & Emergency</li>
+                        <li className={`p-3 rounded ${currentStep === 5 ? "bg-blue-100 font-bold" : "bg-gray-100"}`}>5. Additional Documents</li>
                     </ol>
                 </div>
-
-                {/* Right side form */}
+                {/* Right Content */}
                 <div className="flex-1 p-4 md:p-8">
                     <div className="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-xl">
-                        <h2 className="text-3xl font-bold text-center text-blue-700 mb-6">
-                            Application Form
-                        </h2>
+                        <h2 className="text-3xl font-bold text-center text-blue-700 mb-6">Application Form</h2>
                         {error && <p className="text-red-600 mb-4 text-center">{error}</p>}
-
                         <form onSubmit={handleSubmit}>
                             {/* Step 1: Personal Info */}
                             {currentStep === 1 && (
@@ -289,100 +384,62 @@ const OnboardingFormPage = () => {
                                     <h3 className="text-2xl font-semibold mb-4">Personal Information</h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
-                                            <label className="block mb-2 font-bold">
+                                            <label className="block mb-2 font-medium">
                                                 First Name <span className="text-red-500">*</span>
                                             </label>
-                                            <input
-                                                type="text"
-                                                name="firstName"
-                                                value={formData.firstName}
-                                                onChange={handleChange}
-                                                className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                                required
-                                            />
+                                            <input type="text" name="firstName" value={formData.firstName} onChange={handleChange}
+                                                   className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" required />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-bold">
+                                            <label className="block mb-2 font-medium">
                                                 Last Name <span className="text-red-500">*</span>
                                             </label>
-                                            <input
-                                                type="text"
-                                                name="lastName"
-                                                value={formData.lastName}
-                                                onChange={handleChange}
-                                                className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                                required
-                                            />
+                                            <input type="text" name="lastName" value={formData.lastName} onChange={handleChange}
+                                                   className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" required />
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">Middle Name</label>
-                                            <input
-                                                type="text"
-                                                name="middleName"
-                                                value={formData.middleName}
-                                                onChange={handleChange}
-                                                className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                            />
+                                            <input type="text" name="middleName" value={formData.middleName} onChange={handleChange}
+                                                   className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-bold">
+                                            <label className="block mb-2 font-medium">
                                                 Preferred Name <span className="text-red-500">*</span>
                                             </label>
-                                            <input
-                                                type="text"
-                                                name="preferredName"
-                                                value={formData.preferredName}
-                                                onChange={handleChange}
-                                                className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                                required
-                                            />
+                                            <input type="text" name="preferredName" value={formData.preferredName} onChange={handleChange}
+                                                   className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400" required />
                                         </div>
                                     </div>
-
                                     <div className="mb-6">
-                                        <label className="block mb-2 font-medium">Profile Picture (Optional)</label>
-                                        <input
-                                            type="file"
-                                            name="profilePicture"
-                                            onChange={handleChange}
-                                            className="w-full p-2 border rounded"
-                                        />
+                                        <label className="block mb-2 font-medium">Profile Picture</label>
+                                        <input type="file" name="profilePicture" onChange={handleChange}
+                                               className="w-full p-2 border rounded" />
                                         {formData.profilePicture && (
                                             <div className="mt-3">
                                                 {renderFilePreview(formData.profilePicture)}
                                             </div>
                                         )}
-                                        <p className="text-sm text-gray-500 mt-2">
-                                            Supported formats: JPG, PNG, PDF, DOCX, etc.
-                                        </p>
+                                        <p className="text-sm text-gray-500 mt-2">Supported formats: JPG, PNG, PDF, DOCX, etc.</p>
                                     </div>
-
                                     <div className="flex justify-between">
-                                        <button
-                                            type="button"
-                                            onClick={handleSaveDraft}
-                                            className="px-6 py-3 bg-gray-300 text-gray-800 rounded hover:bg-gray-400"
-                                        >
-                                            Save Draft
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleNext}
-                                            className="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700"
-                                        >
-                                            Next
-                                        </button>
+                                        <button type="button" onClick={handleSaveDraft}
+                                                className="px-6 py-3 bg-gray-300 text-gray-800 rounded hover:bg-gray-400">Save Draft</button>
+                                        <button type="button" onClick={handleNext}
+                                                className="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Next</button>
                                     </div>
                                 </div>
                             )}
-
                             {/* Step 2: Contact & Address */}
                             {currentStep === 2 && (
                                 <div>
-                                    <h3 className="text-2xl font-semibold mb-4">Contact & Address</h3>
+                                    <h3 className="text-2xl font-semibold mb-4">
+                                        Contact &amp; Address
+                                    </h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
-                                            <label className="block mb-2 font-medium">Apartment/Unit</label>
+                                            <label className="block mb-2 font-medium">
+                                                Apartment/Unit
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="addressApt"
@@ -434,7 +491,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Cell Phone</label>
+                                            <label className="block mb-2 font-medium">
+                                                Cell Phone
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="cellPhone"
@@ -444,7 +503,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Work Phone</label>
+                                            <label className="block mb-2 font-medium">
+                                                Work Phone
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="workPhone"
@@ -454,7 +515,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Email (Read Only)</label>
+                                            <label className="block mb-2 font-medium">
+                                                Email (Read Only)
+                                            </label>
                                             <input
                                                 type="email"
                                                 name="email"
@@ -492,14 +555,17 @@ const OnboardingFormPage = () => {
                                     </div>
                                 </div>
                             )}
-
                             {/* Step 3: Work & Immigration */}
                             {currentStep === 3 && (
                                 <div>
-                                    <h3 className="text-2xl font-semibold mb-4">Work & Immigration</h3>
+                                    <h3 className="text-2xl font-semibold mb-4">
+                                        Work &amp; Immigration
+                                    </h3>
                                     <div className="grid grid-cols-2 gap-6 mb-6">
                                         <div>
-                                            <label className="block mb-2 font-medium">Car Make</label>
+                                            <label className="block mb-2 font-medium">
+                                                Car Make
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="carMake"
@@ -509,7 +575,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Car Model</label>
+                                            <label className="block mb-2 font-medium">
+                                                Car Model
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="carModel"
@@ -519,7 +587,9 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Car Color</label>
+                                            <label className="block mb-2 font-medium">
+                                                Car Color
+                                            </label>
                                             <input
                                                 type="text"
                                                 name="carColor"
@@ -528,9 +598,10 @@ const OnboardingFormPage = () => {
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                                             />
                                         </div>
+
                                         <div>
-                                            <label className="block mb-2 font-bold">
-                                                SSN (xxx-xx-xxxx)
+                                            <label className="block mb-2 font-medium">
+                                                SSN <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="text"
@@ -541,14 +612,17 @@ const OnboardingFormPage = () => {
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                                                 pattern="\d{3}-\d{2}-\d{4}"
                                                 title="SSN must be in the format 123-45-6789"
+                                                required
                                             />
                                             {ssnError && (
-                                                <p className="text-red-600 text-sm mt-1">{ssnError}</p>
+                                                <p className="text-red-600 text-sm mt-1">
+                                                    {ssnError}
+                                                </p>
                                             )}
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Date of Birth
+                                                Date of Birth <span className="text-red-500">*</span>
                                             </label>
                                             <input
                                                 type="date"
@@ -556,15 +630,19 @@ const OnboardingFormPage = () => {
                                                 value={formData.dob}
                                                 onChange={handleChange}
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                                required
                                             />
                                         </div>
                                         <div>
-                                            <label className="block mb-2 font-medium">Gender</label>
+                                            <label className="block mb-2 font-medium">
+                                                Gender <span className="text-red-500">*</span>
+                                            </label>
                                             <select
                                                 name="gender"
                                                 value={formData.gender}
                                                 onChange={handleChange}
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                                required
                                             >
                                                 <option value="">--Select Gender--</option>
                                                 <option value="Male">Male</option>
@@ -572,36 +650,36 @@ const OnboardingFormPage = () => {
                                                 <option value="Other">Other</option>
                                             </select>
                                         </div>
+
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Are you a citizen or permanent resident?
+                                                Are you a U.S. Citizen? <span className="text-red-500">*</span>
                                             </label>
                                             <select
                                                 name="citizen"
                                                 value={formData.citizen}
                                                 onChange={handleChange}
                                                 className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                                required
                                             >
                                                 <option value="">--Select--</option>
-                                                <option value="Yes">Yes (Green Card / Citizen)</option>
+                                                <option value="Yes">Yes</option>
                                                 <option value="No">No</option>
                                             </select>
                                         </div>
-
-                                        {/* If not a US citizen, show visa fields */}
                                         {formData.citizen === "No" && (
                                             <>
                                                 <div>
                                                     <label className="block mb-2 font-medium">
-                                                        What is your work authorization?
+                                                        Visa Type <span className="text-red-500">*</span>
                                                     </label>
                                                     <input
                                                         type="text"
                                                         name="visaType"
-                                                        placeholder="H1-B, L2, F1(CPT/OPT), etc."
                                                         value={formData.visaType}
                                                         onChange={handleChange}
                                                         className="w-full p-3 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                                        required
                                                     />
                                                 </div>
                                                 <div>
@@ -657,7 +735,7 @@ const OnboardingFormPage = () => {
                                         </div>
                                         <div>
                                             <label className="block mb-2 font-medium">
-                                                Upload Driver License Copy
+                                                Driver License File
                                             </label>
                                             <input
                                                 type="file"
@@ -703,14 +781,14 @@ const OnboardingFormPage = () => {
                                     </div>
                                 </div>
                             )}
-
                             {/* Step 4: References & Emergency Contact */}
                             {currentStep === 4 && (
                                 <div>
                                     <h3 className="text-2xl font-semibold mb-4">
-                                        References & Emergency Contact
+                                        References &amp; Emergency Contact
                                     </h3>
                                     <div className="grid grid-cols-1 gap-6 mb-6">
+                                        {/* 参考人 */}
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Reference First Name
@@ -784,6 +862,7 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
 
+                                        {/* 紧急联系人 */}
                                         <div>
                                             <label className="block mb-2 font-medium">
                                                 Emergency First Name
@@ -857,6 +936,7 @@ const OnboardingFormPage = () => {
                                             />
                                         </div>
                                     </div>
+
                                     <div className="flex justify-between">
                                         <button
                                             type="button"
@@ -874,9 +954,52 @@ const OnboardingFormPage = () => {
                                                 Save Draft
                                             </button>
                                             <button
-                                                type="submit"
-                                                className="px-6 py-3 bg-green-700 text-white rounded hover:bg-green-800"
+                                                type="button"
+                                                onClick={handleNext}
+                                                className="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700"
                                             >
+                                                Next
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            {/* Step 5: Additional Documents */}
+                            {currentStep === 5 && (
+                                <div>
+                                    <h3 className="text-2xl font-semibold mb-4">Additional Documents</h3>
+                                    <p className="mb-4 text-gray-600">
+                                        If you have any additional documents you want to upload, you can add them here.
+                                    </p>
+                                    {additionalDocs.map((doc, index) => (
+                                        <div key={index} className="mb-4 border p-4 rounded relative">
+                                            <label className="block mb-2 font-medium">File #{index + 1}</label>
+                                            <input
+                                                type="file"
+                                                onChange={(e) => handleAdditionalDocFileChange(index, e)}
+                                                className="w-full p-2 border rounded"
+                                            />
+                                            {doc.fileUrl && (
+                                                <div className="mt-2">
+                                                    {renderFilePreview(doc.fileUrl)}
+                                                </div>
+                                            )}
+                                            <button type="button" onClick={() => handleRemoveAdditionalDoc(index)}
+                                                    className="absolute top-2 right-2 text-red-500 hover:text-red-700">Remove</button>
+                                        </div>
+                                    ))}
+                                    <button type="button" onClick={handleAddAdditionalDoc}
+                                            className="mb-6 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded">
+                                        + Add Another Document
+                                    </button>
+                                    <div className="flex justify-between">
+                                        <button type="button" onClick={handlePrevious}
+                                                className="px-6 py-3 bg-gray-300 text-gray-800 rounded hover:bg-gray-400">Previous</button>
+                                        <div className="space-x-4">
+                                            <button type="button" onClick={handleSaveDraft}
+                                                    className="px-6 py-3 bg-gray-300 text-gray-800 rounded hover:bg-gray-400">Save Draft</button>
+                                            <button type="submit"
+                                                    className="px-6 py-3 bg-green-700 text-white rounded hover:bg-green-800">
                                                 Submit Application
                                             </button>
                                         </div>

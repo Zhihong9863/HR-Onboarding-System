@@ -14,7 +14,6 @@ public interface EmployeeRepository extends MongoRepository<Employee, String> {
 
   Optional<Employee> findByEmail(String email);
 
-  // Use employeeId (string) for searching
   Optional<Employee> findByEmployeeId(String employeeId);
 
   List<Employee> findEmployeesByHouseId(String houseId);

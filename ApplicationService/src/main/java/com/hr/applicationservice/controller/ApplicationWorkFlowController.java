@@ -13,19 +13,14 @@ public class ApplicationWorkFlowController {
 
     private final ApplicationWorkFlowService appService;
 
-    // Submit application interface
+    // Create application record (first submission) with status DRAFT
     @PostMapping
     public ResponseEntity<?> submitApplication(@RequestBody ApplicationWorkFlow application) {
         ApplicationWorkFlow savedApp = appService.submitApplication(application);
         return ResponseEntity.ok(savedApp);
     }
 
-    /**
-     * Update with employeeId
-     * The front-end already has a sub in JWT, which allows for direct requests without the need
-     * to check the database's self added ID again
-     * The employee will only generate one onboarding application, which is more reasonable
-     */
+    // Update application by employeeId
     @PutMapping("/employee/{employeeId}")
     public ResponseEntity<?> updateApplicationByEmployeeId(
             @PathVariable String employeeId,
@@ -34,8 +29,14 @@ public class ApplicationWorkFlowController {
         return ResponseEntity.ok(result);
     }
 
+    // Submit all documents: update status from DRAFT to PENDING
+    @PutMapping("/employee/{employeeId}/submit-docs")
+    public ResponseEntity<?> submitAllDocuments(@PathVariable String employeeId) {
+        ApplicationWorkFlow updated = appService.submitAllDocuments(employeeId);
+        return ResponseEntity.ok(updated);
+    }
 
-    // Query application interface based on employee ID (String type)
+    // Get application by employeeId
     @GetMapping("/employee/{employeeId}")
     public ResponseEntity<?> getApplication(@PathVariable String employeeId) {
         ApplicationWorkFlow application = appService.getApplication(employeeId);

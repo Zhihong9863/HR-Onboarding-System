@@ -15,9 +15,10 @@ public class ApplicationWorkFlowService {
 
     @Transactional
     public ApplicationWorkFlow submitApplication(ApplicationWorkFlow app) {
+        // First time form submission => set status to DRAFT
         app.setCreateDate(LocalDateTime.now());
         app.setLastModificationDate(LocalDateTime.now());
-        app.setStatus("PENDING");
+        app.setStatus("DRAFT");
         return appDao.save(app);
     }
 
@@ -25,7 +26,6 @@ public class ApplicationWorkFlowService {
     public ApplicationWorkFlow updateApplicationByEmployeeId(String employeeId, ApplicationWorkFlow updatedApp) {
         ApplicationWorkFlow existingApp = appDao.findByEmployeeId(employeeId)
                 .orElseThrow(() -> new RuntimeException("Application not found for employeeId: " + employeeId));
-
         if (updatedApp.getStatus() != null) {
             existingApp.setStatus(updatedApp.getStatus());
         }
@@ -36,6 +36,16 @@ public class ApplicationWorkFlowService {
         if (updatedApp.getApplicationType() != null) {
             existingApp.setApplicationType(updatedApp.getApplicationType());
         }
+        return appDao.save(existingApp);
+    }
+
+    @Transactional
+    public ApplicationWorkFlow submitAllDocuments(String employeeId) {
+        ApplicationWorkFlow existingApp = appDao.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new RuntimeException("Application not found for employeeId: " + employeeId));
+        // When user clicks "Submit All", change status to PENDING
+        existingApp.setStatus("PENDING");
+        existingApp.setLastModificationDate(LocalDateTime.now());
         return appDao.save(existingApp);
     }
 

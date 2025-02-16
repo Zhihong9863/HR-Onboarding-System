@@ -9,7 +9,7 @@ const ProfilePage = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        axios.get("http://localhost:8081/employees/profile/2")
+        axios.get("http://localhost:8081/employees/profile/1")
             .then(response => setEmployee(response.data))
             .catch(error => console.error("Error fetching profile", error))
             .finally(() => setLoading(false));

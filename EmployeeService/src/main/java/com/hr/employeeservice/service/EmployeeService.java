@@ -23,23 +23,17 @@ public class EmployeeService {
   @Autowired
   private S3Service s3Service;
 
-  /**
-   * Check employee by email
-   */
+
   public Optional<Employee> getEmployeeByEmail(String email) {
     return employeeRepository.findByEmail(email);
   }
 
-  /**
-   * Get the first employee (demo only)
-   */
   public Optional<Employee> getFirstEmployee() {
     return employeeRepository.findAll().stream().findFirst();
   }
 
   /**
-   * Find employee by employeeId (string sub from Cognito)
-   * Also mask SSN if it has length >= 9
+   * Find employee by employeeId and mask SSN for safety.
    */
   public Optional<Employee> getEmployeeById(String employeeId) {
     return employeeRepository.findByEmployeeId(employeeId).map(emp -> {
@@ -56,8 +50,9 @@ public class EmployeeService {
     return employeeRepository.findByEmployeeIdIn(employeeIds).stream()
             .collect(Collectors.toMap(Employee::getEmployeeId, Employee::getPreferredName));
   }
+
   /**
-   * If not found, create a new record with employeeId. If found, just return it.
+   * Initialize an employee record if not exists.
    */
   public Employee initEmployee(String employeeId) {
     Optional<Employee> existing = employeeRepository.findByEmployeeId(employeeId);
@@ -71,48 +66,42 @@ public class EmployeeService {
   }
 
   /**
-   * Update partial fields while keeping SSN read-only
+   * Update allowed fields of an employee, preserving SSN.
    */
   public Employee updateEmployee(String employeeId, Employee updatedEmployee) {
     Optional<Employee> existingOpt = employeeRepository.findByEmployeeId(employeeId);
-    if (existingOpt.isPresent()) {
-      Employee existing = existingOpt.get();
-
-      // Keep the same _id in Mongo
-      updatedEmployee.setId(existing.getId());
-
-      // Keep the same employeeId
-      updatedEmployee.setEmployeeId(existing.getEmployeeId());
-
-      // Update allowed fields
-      existing.setFirstName(updatedEmployee.getFirstName());
-      existing.setLastName(updatedEmployee.getLastName());
-      existing.setPreferredName(updatedEmployee.getPreferredName());
-      existing.setEmail(updatedEmployee.getEmail());
-      existing.setCellPhone(updatedEmployee.getCellPhone());
-      existing.setAlternatePhone(updatedEmployee.getAlternatePhone());
-      existing.setGender(updatedEmployee.getGender());
-      existing.setDob(updatedEmployee.getDob());
-      existing.setHouseId(updatedEmployee.getHouseId());
-      existing.setDriverLicense(updatedEmployee.getDriverLicense());
-      existing.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
-      existing.setStartDate(updatedEmployee.getStartDate());
-      existing.setEndDate(updatedEmployee.getEndDate());
-      existing.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
-
-      // Overwrite these lists
-      existing.setAddresses(updatedEmployee.getAddresses());
-      existing.setContacts(updatedEmployee.getContacts());
-      existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
-      existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
-
-      // Keep SSN read-only
-      existing.setSsn(existing.getSsn());
-
-      return employeeRepository.save(existing);
-    } else {
+    if (existingOpt.isEmpty()) {
       throw new RuntimeException("Employee not found with employeeId: " + employeeId);
     }
+    Employee existing = existingOpt.get();
+
+    updatedEmployee.setId(existing.getId());
+    updatedEmployee.setEmployeeId(existing.getEmployeeId());
+
+    existing.setFirstName(updatedEmployee.getFirstName());
+    existing.setLastName(updatedEmployee.getLastName());
+    existing.setPreferredName(updatedEmployee.getPreferredName());
+    existing.setEmail(updatedEmployee.getEmail());
+    existing.setCellPhone(updatedEmployee.getCellPhone());
+    existing.setAlternatePhone(updatedEmployee.getAlternatePhone());
+    existing.setGender(updatedEmployee.getGender());
+    existing.setDob(updatedEmployee.getDob());
+    existing.setHouseId(updatedEmployee.getHouseId());
+    existing.setDriverLicense(updatedEmployee.getDriverLicense());
+    existing.setDriverLicenseExpiration(updatedEmployee.getDriverLicenseExpiration());
+    existing.setStartDate(updatedEmployee.getStartDate());
+    existing.setEndDate(updatedEmployee.getEndDate());
+    existing.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
+
+    existing.setAddresses(updatedEmployee.getAddresses());
+    existing.setContacts(updatedEmployee.getContacts());
+    existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
+    existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
+
+    // Preserve SSN
+    existing.setSsn(existing.getSsn());
+
+    return employeeRepository.save(existing);
   }
 
   /**
@@ -122,7 +111,7 @@ public class EmployeeService {
     Employee employee = employeeRepository.findByEmployeeId(employeeId)
             .orElseThrow(() -> new RuntimeException("Employee not found with employeeId: " + employeeId));
 
-    // Prefer using email folder if available, otherwise fallback to employeeId
+    // 如果有 email，则优先使用 email 作为文件夹名称，否则使用 employeeId
     String folderName = (employee.getEmail() != null && !employee.getEmail().isEmpty())
             ? employee.getEmail() : employeeId;
 
@@ -144,6 +133,9 @@ public class EmployeeService {
     return employeeRepository.findEmployeesByHouseId(houseId);
   }
 
+  /**
+   * Retrieve the corresponding employee list based on multiple houseIds and return it grouped by houseId (newly added teammates)
+   */
   public Map<Integer, List<Employee>> getRoommatesByHouseIds(List<Integer> houseIds) {
     // Retrieve all employees for the given house IDs
     List<Employee> allEmployees = employeeRepository.findByHouseIdIn(houseIds.stream()
