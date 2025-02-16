@@ -8,7 +8,7 @@ const HomePage = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const response = await axios.get("http://localhost:8081/employees/profile");
+                const response = await axios.get("http://localhost:8081/employees/profile/2");
                 setEmployee(response.data);
             } catch (error) {
                 console.error("Error fetching profile", error);
@@ -45,7 +45,7 @@ const HomePage = () => {
                             </p>
                         </div>
                         <button
-                            onClick={() => window.location.href = "/profile"}
+                            onClick={() => window.location.href = "/profile/2"}
                             className="mt-6 px-6 py-2 text-white bg-blue-500 rounded hover:bg-blue-600 transition-all">
                             View Profile
                         </button>

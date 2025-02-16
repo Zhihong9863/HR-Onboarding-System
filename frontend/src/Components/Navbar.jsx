@@ -15,6 +15,7 @@ const Navbar = () => {
                     <Link to="/" className="text-white hover:underline">Home</Link>
                     <Link to="/housing" className="text-white hover:underline">Housing</Link>
                     <Link to="/profile/1" className="text-white hover:underline">Profile</Link>
+                    <Link to="/visa-status" className="text-white hover:underline">Visa Status</Link>
 
                     {user ? (
                         <>

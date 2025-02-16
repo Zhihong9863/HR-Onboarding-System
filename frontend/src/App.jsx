@@ -8,8 +8,10 @@ import RegistrationPage from "./Pages/registrationPage";
 import Housing from "./Pages/Housing";
 import ProfilePage from "./Pages/ProfilePage.jsx";
 import EditProfilePage from "./Pages/EditProfilePage.jsx";
+import visaStatusPage from "./Pages/VisaStatusPage";
 import {useEffect} from "react";
 import {AuthProvider} from "./context/AuthContext";
+import VisaStatusPage from "./Pages/VisaStatusPage";
 
 function ProtectedRoute({ element }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -37,6 +39,7 @@ function App() {
                     <Route path="/register" element={<RegistrationPage />} />
                     <Route path="/profile/1" element={<ProfilePage />} />
                     <Route path="/profile/2" element={<EditProfilePage />} />
+                    <Route path="/visa-status" element={<VisaStatusPage />} />
                     <Route path="*" element={<Navigate to="/home"/>}/>
                 </Routes>
             </div>

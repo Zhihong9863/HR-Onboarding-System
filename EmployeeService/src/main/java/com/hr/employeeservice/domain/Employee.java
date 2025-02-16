@@ -79,6 +79,9 @@ public class Employee {
   @Field("PersonalDocument")
   private List<String> personalDocuments;
 
+  @Field("visaDocuments")
+  private List<VisaDocument> visaDocuments;// List of uploaded visa documents
+
 
 
   private String profilePictureUrl;
