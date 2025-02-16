@@ -82,10 +82,6 @@ public class EmployeeController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * 新增接口：根据多个员工ID返回员工姓名信息。
-     * 请求体格式：{"ids": ["id1", "id2", ...]}
-     */
     @PostMapping("/names")
     public ResponseEntity<Map<String, String>> getEmployeeNamesByIds(@RequestBody Map<String, List<String>> requestBody) {
         List<String> employeeIds = requestBody.get("ids");
@@ -132,9 +128,6 @@ public class EmployeeController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * 新增临时接口：返回 userId=1 的 profile（测试使用）
-     */
     @GetMapping("/profile")
     public ResponseEntity<Employee> getEmployeeProfileTemp() {
         return employeeService.getEmployeeById("1")
