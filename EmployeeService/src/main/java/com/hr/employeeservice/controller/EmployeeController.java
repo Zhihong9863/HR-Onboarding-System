@@ -231,31 +231,53 @@ public class EmployeeController {
         try {
             for (Map<String, String> fileInfo : tempFiles) {
                 String tempKey = fileInfo.get("tempKey"); // e.g. "temp/employeeId/xxx.pdf"
-                String title   = fileInfo.get("title");   // e.g. "OPT Receipt"
+                String title = fileInfo.get("title");       // e.g. "OPT Receipt"
 
-                // 1) build final key
+                // If there is a type passed in the front-end, it will be judged based on the type.
+                // If not, it will be judged based on the title
+
+                String type = fileInfo.get("type");
+                if (type == null || type.isEmpty()) {
+
+                    // If the title contains certain keywords, set it as required
+                    if (title.toLowerCase().contains("driver") ||
+                            title.toLowerCase().contains("opt receipt") ||
+                            title.toLowerCase().contains("opt ead") ||
+                            title.toLowerCase().contains("i-983") ||
+                            title.toLowerCase().contains("i-20") ||
+                            title.toLowerCase().contains("stem receipt") ||
+                            title.toLowerCase().contains("stem ead")) {
+                        type = "Required";
+                    } else {
+                        type = "Other";
+                    }
+                }
+                boolean isRequired = type.equals("Required");
+
+                // 1) build final key: substitute "temp/" 为 "final/"
                 String finalKey = tempKey.replace("temp/", "final/");
 
                 // 2) move in S3
                 s3Service.moveFile(tempKey, finalKey);
 
-                // 3) call application-service => create digital_document
+                // 3) Create digital_document record via Feign call
                 DigitalDocumentDTO doc = new DigitalDocumentDTO();
                 doc.setEmployeeId(employeeId);
                 doc.setTitle(title);
                 doc.setPath(finalKey);
                 doc.setDescription("Moved from temp to final");
-                doc.setIsRequired(false);
-                doc.setType("Other");     // or "DriverLicense", etc.
+                doc.setIsRequired(isRequired);
+                doc.setType(type);
 
-                // Feign call => 8082 => POST /documents => Insert DB
                 DigitalDocumentDTO saved = documentClient.createDocument(doc);
+
             }
             return ResponseEntity.ok("Files moved to final & records created successfully.");
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Error moving files: " + e.getMessage());
         }
     }
+
 
     /**
      * List temporary objects in S3 for an employee.

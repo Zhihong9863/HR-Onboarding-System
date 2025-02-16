@@ -8,12 +8,20 @@ export const AuthProvider = ({ children }) => {
     const parseToken = (token) => {
         try {
             const payload = JSON.parse(atob(token.split(".")[1]));
+            const now = Date.now() / 1000;
+
+            // If there is an exp and it has already expired
+            if (payload.exp && payload.exp < now) {
+                console.warn("Token is expired");
+                return null;
+            }
+
             const groups = payload["cognito:groups"] || [];
             const isHR = groups.includes("HR");
             return {
                 username: payload["cognito:username"],
                 role: isHR ? "HR" : "employee",
-                employeeId: payload.sub, // 使用 sub 作为 employeeId
+                employeeId: payload.sub,
                 email: payload.email,
             };
         } catch (error) {
@@ -22,18 +30,44 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // useEffect(() => {
+    //     const token = localStorage.getItem("jwt");
+    //     if (token) {
+    //         setUser(parseToken(token));
+    //     }
+    //     const checkAuth = () => {
+    //         const token = localStorage.getItem("jwt");
+    //         setUser(token ? parseToken(token) : null);
+    //     };
+    //     window.addEventListener("storage", checkAuth);
+    //     return () => window.removeEventListener("storage", checkAuth);
+    // }, []);
+
     useEffect(() => {
-        const token = localStorage.getItem("jwt");
-        if (token) {
-            setUser(parseToken(token));
-        }
         const checkAuth = () => {
             const token = localStorage.getItem("jwt");
-            setUser(token ? parseToken(token) : null);
+            if (token) {
+                const parsed = parseToken(token);
+                if (parsed) {
+                    setUser(parsed);
+                } else {
+                    // Token 过期，执行登出
+                    console.warn("Token expired, logging out...");
+                    localStorage.removeItem("jwt");
+                    setUser(null);
+                }
+            }
         };
-        window.addEventListener("storage", checkAuth);
-        return () => window.removeEventListener("storage", checkAuth);
+
+        checkAuth();
+
+        //Set a scheduled check every 10 minutes (600000 milliseconds)
+        const interval = setInterval(checkAuth, 600000);
+
+        // Clean the timer
+        return () => clearInterval(interval);
     }, []);
+
 
     const login = (token) => {
         localStorage.setItem("jwt", token);

@@ -27,6 +27,9 @@ public class Employee {
   @Field("FirstName")
   private String firstName;
 
+  @Field("MiddleName")
+  private String middleName;
+
   @Field("LastName")
   private String lastName;
 
