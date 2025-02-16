@@ -24,7 +24,7 @@ const OnboardingHomePage = () => {
             })
             .then((res) => setApplication(res.data))
             .catch((err) => {
-                // 如果后端返回404，说明没有记录 => application 设为 null
+
                 if (err.response && err.response.status === 404) {
                     setApplication(null);
                 } else {
@@ -52,7 +52,7 @@ const OnboardingHomePage = () => {
     }
 
     const handleStartApplication = () => {
-        // 用户尚无 application => 去表单
+
         navigate("/onboarding/form");
     };
 
