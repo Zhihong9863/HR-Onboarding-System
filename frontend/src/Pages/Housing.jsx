@@ -165,7 +165,6 @@ const Housing = () => {
             });
             if (!res.ok) throw new Error("Failed to create facility report");
             await res.json();
-            setFacilityReports(prevReports => [...prevReports, {}]);
             setNewReport({ title: "", description: "", facilityId: "" });
             fetchData();
         } catch (err) {
@@ -316,7 +315,7 @@ const Housing = () => {
                         <p className="mb-2"><strong>Status:</strong> {report.status}</p>
                         <div className="mt-4">
                             <h4 className="font-semibold mb-2">Comments:</h4>
-                            {report.reportDetails.map((comment) => (
+                            {report?.reportDetails?.map((comment) => (
                                 <div key={comment.id} className="border-t border-gray-200 pt-2">
                                     <p className="text-sm text-gray-600">
                                         <strong>{employeeNames[comment.employeeId] || comment.employeeId}</strong> - {new Date(comment.lastModificationDate).toLocaleString()}
