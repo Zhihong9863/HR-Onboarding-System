@@ -1,9 +1,5 @@
 package com.hr.housingservice.Service;
-import com.hr.housingservice.Entity.Employee;
-import com.hr.housingservice.Entity.Facility;
-import com.hr.housingservice.Entity.FacilityReport;
-import com.hr.housingservice.Entity.House;
-import com.hr.housingservice.Entity.Landlord;
+import com.hr.housingservice.Entity.*;
 import com.hr.housingservice.Dao.LandlordDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
@@ -57,6 +53,9 @@ public class LandlordService {
                 house.setEmployees(houseEmployeesMap.getOrDefault(house.getId(), Collections.emptyList()));
                 for (Facility facility : house.getFacilities()) {
                     facility.getFacilityReports().sort(Comparator.comparing(FacilityReport::getCreateDate).reversed());
+                    for (FacilityReport facilityReport : facility.getFacilityReports()) {
+                        facilityReport.getReportDetails().sort(Comparator.comparing(FacilityReportDetail::getCreateDate).reversed());
+                    }
                 }
             }
         }

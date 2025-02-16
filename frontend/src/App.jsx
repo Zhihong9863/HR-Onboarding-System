@@ -38,7 +38,7 @@ function App() {
                         <Route path="/home" element={<HomePage />} />
                         <Route path="/hr/home" element={<HRRoute element={<HomePageHR />} />} />
                         <Route path="/housing" element={<Housing />} />
-                        <Route path="/HR_housing" element={<HRPage />} />
+                        <Route path="/hr/HR_housing" element={<HRPage />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegistrationPage />} />
                         <Route path="/onboarding" element={<OnboardingHomePage />} />

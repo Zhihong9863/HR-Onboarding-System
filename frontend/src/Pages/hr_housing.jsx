@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Collapse, List, Modal, Form, Input, Popconfirm } from 'antd';
+import { useAuth } from "../context/AuthContext";
 
 const { Panel } = Collapse;
 
 const credentials = btoa(`admin:admin`);
 
+
 const HRPage = () => {
+    const { user } = useAuth();
+    const currentEmployeeId = user?.employeeId || "defaultEmployeeId";
+    console.log("currentEmployeeId:"+currentEmployeeId);
     const [landlords, setLandlords] = useState([
         {
             id: 1,
@@ -58,10 +63,6 @@ const HRPage = () => {
 
     const fetchEmployeeNames = (employeeIds) => {
         if (employeeIds.length === 0) return;
-
-        const url = new URL("http://localhost:8080/employees/names");
-        employeeIds.forEach(id => url.searchParams.append("ids", id));
-
         fetch("http://localhost:8080/employees/names", {
             method: "POST",
             headers: {
@@ -87,6 +88,12 @@ const HRPage = () => {
     const [form] = Form.useForm();
     const [houseForm] = Form.useForm();
     const [facilityForm] = Form.useForm();
+    const [isCommentModalVisible, setIsCommentModalVisible] = useState(false);
+    const [selectedReportId, setSelectedReportId] = useState(null);
+    const [commentText, setCommentText] = useState("");
+    const [isEdit, setIsEdit] = useState(false);
+    const [selectedCommentId, setSelectedCommentId] = useState(null);
+
 
     useEffect(() => {
         fetch('http://localhost:8080/houses/landlord', {
@@ -119,6 +126,14 @@ const HRPage = () => {
         setIsModalVisible(false);
         setNewLandlord({ firstName: '', lastName: '', email: '', cellPhone: '', houses: [] });
         form.resetFields();
+    };
+
+    const openCommentModal = (reportId, existingComment = "", commentId = null) => {
+        setSelectedReportId(reportId);
+        setCommentText(existingComment);
+        setIsEdit(!!existingComment);
+        setSelectedCommentId(commentId);
+        setIsCommentModalVisible(true);
     };
 
     const addHouse = () => {
@@ -176,6 +191,55 @@ const HRPage = () => {
             })
             .catch(error => console.error('Error deleting house:', error.message));
     };
+
+    const handleCommentSubmit = () => {
+        if (!selectedReportId || !commentText.trim()) return;
+
+        const method = isEdit ? "PATCH" : "POST";
+        const url = "http://localhost:8080/houses/facility-report-details";
+        const requestBody = isEdit ?
+            { id: selectedCommentId, comment: commentText } :
+            { employeeId: currentEmployeeId, comment: commentText, facilityReport: { id: selectedReportId } };
+
+        fetch(url, {
+            method: method,
+            headers: {
+                "Authorization": `Basic ${credentials}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestBody)
+        })
+            .then(response => response.json())
+            .then((newComment) => {
+                setIsCommentModalVisible(false);
+                setCommentText("");
+                setSelectedCommentId(null);
+                setLandlords(prevLandlords => prevLandlords.map(landlord => ({
+                    ...landlord,
+                    houses: landlord.houses.map(house => ({
+                        ...house,
+                        facilities: house.facilities.map(facility => ({
+                            ...facility,
+                            facilityReports: facility.facilityReports.map(report => {
+                                if (report.id === selectedReportId) {
+                                    return {
+                                        ...report,
+                                        reportDetails: isEdit
+                                            ? report.reportDetails.map(detail =>
+                                                detail.id === selectedCommentId ? { ...detail, comment: commentText } : detail
+                                            )
+                                            : [newComment,...report.reportDetails]
+                                    };
+                                }
+                                return report;
+                            })
+                        }))
+                    }))
+                })));
+            })
+            .catch(error => console.error('Error submitting comment:', error));
+    };
+
 
     const addFacility = () => {
         if (selectedHouseId !== null) {
@@ -237,6 +301,7 @@ const HRPage = () => {
                                                             <p><strong>Date:</strong> {new Date(report.createDate).toLocaleString()}</p>
                                                             <p><strong>Who:</strong> {employeeNames[report.employeeId] || report.employeeId}</p>
                                                             <h5 className="text-lg font-semibold mt-4">Comments</h5>
+                                                            <Button onClick={() => openCommentModal(report.id)}>Add Comment</Button>
                                                             <Collapse className="bg-gray-50 rounded">
                                                                 {report.reportDetails.map((detail) => (
                                                                     <Panel header={<span
@@ -245,6 +310,9 @@ const HRPage = () => {
                                                                         <p><strong>Comment:</strong> {detail.comment}</p>
                                                                         <p><strong>Date:</strong> {new Date(detail.createDate).toLocaleString()}</p>
                                                                         <p><strong>Who:</strong> {employeeNames[detail.employeeId] || detail.employeeId}</p>
+                                                                        {detail.employeeId === currentEmployeeId && (
+                                                                            <Button onClick={() => openCommentModal(report.id, detail.comment, detail.id)}>Edit Comment</Button>
+                                                                        )}
                                                                     </Panel>
                                                                 ))}
                                                             </Collapse>
@@ -280,6 +348,13 @@ const HRPage = () => {
                     </Panel>
                 ))}
             </Collapse>
+            <Modal title={isEdit ? "Edit Comment" : "Add Comment"} visible={isCommentModalVisible} onOk={handleCommentSubmit} onCancel={() => setIsCommentModalVisible(false)}>
+                <Form layout="vertical">
+                    <Form.Item label="Comment">
+                        <Input.TextArea value={commentText} onChange={(e) => setCommentText(e.target.value)} />
+                    </Form.Item>
+                </Form>
+            </Modal>
             <Button onClick={() => setIsModalVisible(true)} type="primary" className="mt-4">
                 Add a Landlord
             </Button>
