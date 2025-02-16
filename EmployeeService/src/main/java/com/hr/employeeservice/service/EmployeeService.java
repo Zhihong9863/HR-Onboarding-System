@@ -21,23 +21,16 @@ public class EmployeeService {
   @Autowired
   private S3Service s3Service;
 
-  /**
-   * If we need to find by email
-   */
   public Optional<Employee> getEmployeeByEmail(String email) {
     return employeeRepository.findByEmail(email);
   }
 
-  /**
-   * Demo: get first employee
-   */
   public Optional<Employee> getFirstEmployee() {
     return employeeRepository.findAll().stream().findFirst();
   }
 
   /**
-   * Find employee by employeeId (the Cognito sub, stored as string).
-   * Also do an SSN mask for safety.
+   * Find employee by employeeId and mask SSN for safety.
    */
   public Optional<Employee> getEmployeeById(String employeeId) {
     return employeeRepository.findByEmployeeId(employeeId).map(emp -> {
@@ -51,7 +44,7 @@ public class EmployeeService {
   }
 
   /**
-   * If not found, create a new record with employeeId. If found, just return it.
+   * Initialize an employee record if not exists.
    */
   public Employee initEmployee(String employeeId) {
     Optional<Employee> existing = employeeRepository.findByEmployeeId(employeeId);
@@ -65,7 +58,7 @@ public class EmployeeService {
   }
 
   /**
-   * Update partial fields while keeping SSN read-only
+   * Update allowed fields of an employee, preserving SSN.
    */
   public Employee updateEmployee(String employeeId, Employee updatedEmployee) {
     Optional<Employee> existingOpt = employeeRepository.findByEmployeeId(employeeId);
@@ -73,14 +66,9 @@ public class EmployeeService {
       throw new RuntimeException("Employee not found with employeeId: " + employeeId);
     }
     Employee existing = existingOpt.get();
-
-    // Keep the same _id in Mongo
     updatedEmployee.setId(existing.getId());
-
-    // Keep the same employeeId
     updatedEmployee.setEmployeeId(existing.getEmployeeId());
 
-    // Update the "allowed" fields
     existing.setFirstName(updatedEmployee.getFirstName());
     existing.setLastName(updatedEmployee.getLastName());
     existing.setPreferredName(updatedEmployee.getPreferredName());
@@ -96,45 +84,31 @@ public class EmployeeService {
     existing.setEndDate(updatedEmployee.getEndDate());
     existing.setProfilePictureUrl(updatedEmployee.getProfilePictureUrl());
 
-    // Overwrite these lists
     existing.setAddresses(updatedEmployee.getAddresses());
     existing.setContacts(updatedEmployee.getContacts());
     existing.setVisaStatuses(updatedEmployee.getVisaStatuses());
     existing.setPersonalDocuments(updatedEmployee.getPersonalDocuments());
 
-    // Keep SSN read-only
+    // Preserve SSN
     existing.setSsn(existing.getSsn());
 
     return employeeRepository.save(existing);
   }
 
   /**
-   * Upload file to S3, add the presigned URL to personalDocuments
+   * Upload document.
+   * In our new flow, the Form page does temporary upload via S3Service.uploadToTemp,
+   * so this method may not be used.
    */
   public String uploadDocument(String employeeId, MultipartFile file) throws IOException {
-    Employee employee = employeeRepository.findByEmployeeId(employeeId)
-            .orElseThrow(() -> new RuntimeException("Employee not found with employeeId: " + employeeId));
-
-    // Prefer using email as folder name if available
-    String folderName = (employee.getEmail() != null && !employee.getEmail().isEmpty())
-            ? employee.getEmail() : employeeId;
-
-    // Upload to S3
-    String presignedUrl = s3Service.uploadFile(folderName, file);
-
-    if (employee.getPersonalDocuments() == null) {
-      employee.setPersonalDocuments(new ArrayList<>());
-    }
-    employee.getPersonalDocuments().add(presignedUrl);
-
-    employeeRepository.save(employee);
-    return presignedUrl;
+    // For final upload, you might use a different logic (e.g. moving file from temp to final).
+    // Here we simply call uploadToTemp as an example.
+    return s3Service.uploadToTemp(employeeId, file);
   }
 
-  /**
-   * Get roommates by houseId
-   */
   public List<EmployeeNamePhoneDTO> getRoommates(String houseId) {
     return employeeRepository.findRoommatesByHouseId(houseId);
   }
+
+
 }

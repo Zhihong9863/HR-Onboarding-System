@@ -1,7 +1,10 @@
 package com.hr.employeeservice.controller;
 
+import com.hr.employeeservice.client.DigitalDocumentClient;
 import com.hr.employeeservice.domain.Employee;
 import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
+import com.hr.employeeservice.dto.DigitalDocumentDTO;
+import com.hr.employeeservice.dto.TempFileDTO;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import com.hr.employeeservice.service.EmployeeService;
 import com.hr.employeeservice.service.S3Service;
@@ -13,8 +16,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +38,10 @@ public class EmployeeController {
     @Autowired
     private S3Service s3Service;
 
+    @Autowired
+    private DigitalDocumentClient documentClient;
+
+
     @Operation(summary = "Add a new employee", description = "Stores a new employee in the database.")
     @ApiResponse(responseCode = "200", description = "Employee successfully added")
     @PostMapping("/add")
@@ -48,8 +57,7 @@ public class EmployeeController {
     }
 
     /**
-     * Initialize an employee record if not exists, otherwise return existing.
-     * So front-end calls POST /employees/init/{employeeId}
+     * Initialize an employee record if not exists.
      */
     @PostMapping("/init/{employeeId}")
     public ResponseEntity<Employee> initEmployee(@PathVariable String employeeId) {
@@ -58,7 +66,7 @@ public class EmployeeController {
     }
 
     /**
-     * Get employee by employeeId (the string sub)
+     * Get employee by employeeId.
      */
     @Operation(summary = "Get employee by employeeId", description = "Fetches an employee based on the provided employeeId.")
     @ApiResponses({
@@ -73,7 +81,7 @@ public class EmployeeController {
     }
 
     /**
-     * Get roommates by houseId
+     * Get roommates by houseId.
      */
     @GetMapping("/roommate/{houseId}")
     public ResponseEntity<?> getEmployeeByHouseId(@PathVariable String houseId) {
@@ -85,7 +93,7 @@ public class EmployeeController {
     }
 
     /**
-     * Get employee profile by employeeId
+     * Get employee profile by employeeId.
      */
     @GetMapping("/profile/{employeeId}")
     public ResponseEntity<?> getEmployeeProfile(@PathVariable String employeeId) {
@@ -95,7 +103,7 @@ public class EmployeeController {
     }
 
     /**
-     * Update partial employee info
+     * Update partial employee info.
      */
     @PutMapping("/profile/update/{employeeId}")
     public ResponseEntity<?> updateEmployeeProfile(@PathVariable String employeeId,
@@ -105,7 +113,8 @@ public class EmployeeController {
     }
 
     /**
-     * Upload profile picture
+     * Upload profile picture.
+     * (For profile picture, we upload directly to final folder.)
      */
     @PostMapping("/profile/{employeeId}/upload-photo")
     public ResponseEntity<String> uploadProfilePicture(@PathVariable String employeeId,
@@ -124,7 +133,7 @@ public class EmployeeController {
     }
 
     /**
-     * Upload any employee document (e.g. driver's license)
+     * Upload any employee document (e.g. driver's license) to final folder.
      */
     @PostMapping("/upload/{employeeId}")
     public ResponseEntity<?> uploadFile(@PathVariable String employeeId,
@@ -138,24 +147,124 @@ public class EmployeeController {
     }
 
     /**
-     * Generate download link
+     * Generate download link for a file in final folder.
      */
     @GetMapping("/download/{employeeId}/{fileName}")
     public ResponseEntity<?> getDownloadUrl(@PathVariable String employeeId,
                                             @PathVariable String fileName) {
-        String fileKey = "users/" + employeeId + "/" + fileName;
+        String fileKey = "final/" + employeeId + "/" + fileName;
         String downloadUrl = s3Service.generateDownloadUrl(fileKey);
         return ResponseEntity.ok(Map.of("downloadUrl", downloadUrl));
     }
 
     /**
-     * Temporary logic: get profile of userId=1
+     * Temporary endpoint: Upload file to S3 temp folder.
+     * Called by the Form page.
      */
-    @GetMapping("/profile")
-    public ResponseEntity<Employee> getEmployeeProfileTemp() {
-        return employeeService.getEmployeeById("1")
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @PostMapping("/{employeeId}/upload-temp")
+    public ResponseEntity<?> uploadToTemp(@PathVariable String employeeId,
+                                          @RequestParam("file") MultipartFile file) {
+        try {
+            String presignedUrl = s3Service.uploadToTemp(employeeId, file);
+            return ResponseEntity.ok(Map.of("fileUrl", presignedUrl));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error uploading file to temp: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Delete a file from S3 temp folder.
+     * Front-end passes the full key (e.g. "temp/employeeId/filename").
+     */
+    @DeleteMapping("/{employeeId}/delete-temp")
+    public ResponseEntity<?> deleteTempFile(@PathVariable String employeeId,
+                                            @RequestParam("key") String key) {
+        try {
+            s3Service.deleteFile(key);
+            return ResponseEntity.ok("Temp file deleted: " + key);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error deleting temp file: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Move files from temp to final.
+     * Called when user clicks "Submit All" on Documents page.
+     * Accepts a list of objects with "tempKey" and "title".
+     */
+    @PostMapping("/{employeeId}/move-temp-to-final")
+    public ResponseEntity<?> moveTempToFinal(@PathVariable String employeeId,
+                                             @RequestBody List<Map<String, String>> tempFiles) {
+        try {
+            for (Map<String, String> fileInfo : tempFiles) {
+                String tempKey = fileInfo.get("tempKey"); // e.g. "temp/e10b8530-4001-.../xxx.pdf"
+                String title   = fileInfo.get("title");   // e.g. "OPT Receipt"
+
+                // 1) build final key
+                String finalKey = tempKey.replace("temp/", "final/");
+
+                // 2) move in S3
+                s3Service.moveFile(tempKey, finalKey);
+
+                // 3) call application-service => create digital_document
+                DigitalDocumentDTO doc = new DigitalDocumentDTO();
+                doc.setEmployeeId(employeeId);
+                doc.setTitle(title);
+                doc.setPath(finalKey);
+                doc.setDescription("Moved from temp to final");
+                doc.setIsRequired(false); // or true, up to you
+                doc.setType("Other");     // or "DriverLicense" etc.
+
+                // Feign call => 8082 => POST /documents => Insert DB
+                DigitalDocumentDTO saved = documentClient.createDocument(doc);
+                // optional: log saved doc
+            }
+            return ResponseEntity.ok("Files moved to final & records created successfully.");
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error moving files: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/{employeeId}/list-temp")
+    public ResponseEntity<?> listTempObjects(@PathVariable String employeeId) {
+        try {
+            // 1) List objects with prefix 'temp/employeeId/' in S3
+            String prefix = "temp/" + employeeId + "/";
+            List<S3Object> objects = s3Service.listObjects(prefix);
+
+            // 2) Convert S3Object into a simple DTO and return it to the frontend
+            //    Here we include the nomignedURL key、 Put in file size, last modified time, etc
+            List<TempFileDTO> result = new ArrayList<>();
+            for (S3Object obj : objects) {
+                String key = obj.key(); // e.g. "temp/employeeId/xxx.pdf"
+                // Generate a pre registered URL for preview purposes
+                String presignedUrl = s3Service.generateDownloadUrl(key);
+                // Extract pure file name
+                String fileName = key.substring(key.lastIndexOf('/') + 1);
+
+                TempFileDTO dto = new TempFileDTO();
+                dto.setKey(key);
+                dto.setFileName(fileName);
+                dto.setPresignedUrl(presignedUrl);
+                dto.setSize(obj.size());
+                dto.setLastModified(obj.lastModified());
+                result.add(dto);
+            }
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error listing temp files: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/{employeeId}/presign")
+    public ResponseEntity<?> getPresignedUrl(@PathVariable String employeeId,
+                                             @RequestParam("key") String key) {
+        // Verify if the key is final/{employeeId}/xxx
+        if (!key.startsWith("final/" + employeeId + "/")) {
+            return ResponseEntity.badRequest().body("Invalid key or mismatch employeeId");
+        }
+        String url = s3Service.generateDownloadUrl(key);
+        return ResponseEntity.ok(Map.of("presignedUrl", url));
     }
 
     /**
