@@ -14,6 +14,7 @@ import OnboardingFormPage from "./Pages/OnboardingFormPage";
 import HiringManagementPage from "./Pages/HiringManagementPage";
 import EmployeeProfilesPage from "./Pages/EmployeeProfilesPage";
 import HousingManagementPage from "./Pages/HousingManagementPage";
+import OnboardingDocumentsPage from "./Pages/OnboardingDocumentsPage";
 
 function ProtectedRoute({ element }) {
     const { user } = useAuth();
@@ -40,6 +41,10 @@ function App() {
                         <Route path="/register" element={<RegistrationPage />} />
                         <Route path="/onboarding" element={<OnboardingHomePage />} />
                         <Route path="/onboarding/form" element={<OnboardingFormPage />} />
+                        <Route
+                            path="/onboarding/documents"
+                            element={<ProtectedRoute element={<OnboardingDocumentsPage />} />}
+                        />
                         <Route path="/profile/1" element={<ProtectedRoute element={<ProfilePage />} />} />
                         <Route path="/profile/2" element={<ProtectedRoute element={<EditProfilePage />} />} />
                         <Route path="/hr/hiring" element={<HiringManagementPage />} />
