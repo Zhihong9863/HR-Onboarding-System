@@ -37,7 +37,7 @@ public class VisaStatusService {
     logger.info("Fetching visa documents for userId: {}", userId);
 
     try {
-      Optional<Employee> optionalEmployee = employeeRepository.findByUserId(userId);
+      Optional<Employee> optionalEmployee = employeeRepository.findByEmployeeId(userId);
 
       if (optionalEmployee.isEmpty()) {
         logger.error("Employee not found with userId: {}", userId);
@@ -85,7 +85,7 @@ public class VisaStatusService {
       throw new IOException("Failed to upload file to S3");
     }
 
-    Optional<Employee> optionalEmployee = employeeRepository.findByUserId(userId);
+    Optional<Employee> optionalEmployee = employeeRepository.findByEmployeeId(userId);
 
     if (optionalEmployee.isEmpty()) {
       logger.error("Employee not found with userId: {}", userId);
