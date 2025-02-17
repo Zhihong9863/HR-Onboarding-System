@@ -1,9 +1,9 @@
 package com.hr.employeeservice.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.hr.employeeservice.domain.Employee;
-import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
 import org.springframework.data.mongodb.repository.MongoRepository;
-import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

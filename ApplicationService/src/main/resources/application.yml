@@ -33,3 +33,9 @@ logging:
     org.springframework.web: DEBUG
     org.springframework.web.servlet: DEBUG
     org.springframework.web.servlet.DispatcherServlet: DEBUG
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+  api-docs:
+    enabled: true
