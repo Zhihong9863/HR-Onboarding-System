@@ -18,6 +18,7 @@ import OnboardingDocumentsPage from "./Pages/OnboardingDocumentsPage";
 import HRPage from "./Pages/hr_housing.jsx"
 import EmployeeProfileDetailPage from "./Pages/EmployeeProfileDetailPage";
 import VisaStatusPage from "./Pages/VisaStatusPage";
+import ApplicantProfileForHR from './Pages/ApplicantProfileForHR';
 
 
 function ProtectedRoute({ element }) {
@@ -28,6 +29,10 @@ function ProtectedRoute({ element }) {
 function HRRoute({ element }) {
     const { user } = useAuth();
     return user && user.role === "HR" ? element : <Navigate to="/home" />;
+}
+function ApplicantProfileForHRViaParams() {
+    const { applicantId } = useParams();
+    return <ApplicantProfileForHR applicantId={applicantId} />;
 }
 
 function App() {
@@ -56,6 +61,7 @@ function App() {
                         <Route path="/hr/hiring" element={<HiringManagementPage />} />
                         <Route path="/hr/profiles" element={<EmployeeProfilesPage />} />
                         <Route path="/hr/housing" element={<HousingManagementPage />} />
+                        <Route path="/hr/applicant/:applicantId" element={<ApplicantProfileForHRViaParams />} />
                         <Route path="/employee/:id" element={<EmployeeProfileDetailPage />} />
                         <Route path="*" element={<Navigate to="/home" replace />} />
                     </Routes>

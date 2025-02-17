@@ -1,10 +1,13 @@
 package com.hr.applicationservice.controller;
 
 import com.hr.applicationservice.domain.ApplicationWorkFlow;
+import com.hr.applicationservice.dto.UpdateApplicationRequest;
 import com.hr.applicationservice.service.ApplicationWorkFlowService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/applications")
@@ -44,5 +47,26 @@ public class ApplicationWorkFlowController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(application);
+    }
+
+    @GetMapping
+    public ResponseEntity<?> getAllApplications() {
+        List<ApplicationWorkFlow> allApps = appService.getAllApplications();
+        return ResponseEntity.ok(allApps);
+    }
+
+    @PutMapping("/employee/hr/{employeeId}")
+    public ResponseEntity<?> updateApplication(
+            @PathVariable String employeeId,
+            @RequestBody UpdateApplicationRequest updateRequest
+    ) {
+
+        ApplicationWorkFlow updatedApp = appService.updateApplicationByEmployeeId(
+                employeeId,
+                updateRequest.getStatus(),
+                updateRequest.getComment(),
+                updateRequest.getApplicationType()
+        );
+        return ResponseEntity.ok(updatedApp);
     }
 }
