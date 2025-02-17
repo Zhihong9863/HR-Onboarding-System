@@ -18,7 +18,6 @@ import OnboardingDocumentsPage from "./Pages/OnboardingDocumentsPage";
 import HRPage from "./Pages/hr_housing.jsx"
 import EmployeeProfileDetailPage from "./Pages/EmployeeProfileDetailPage";
 import VisaStatusPage from "./Pages/VisaStatusPage";
-import HRPage from "./Pages/hr_housing.jsx";
 
 
 function ProtectedRoute({ element }) {
