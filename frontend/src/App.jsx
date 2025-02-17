@@ -1,6 +1,6 @@
 import {BrowserRouter as Router, Routes, Route, Navigate, useParams} from "react-router-dom";
 import Navbar from "./components/Navbar";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider, ProtectedRoute, HRRoute } from "./context/AuthContext";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./Pages/LoginPage";
 import RegistrationPage from "./Pages/RegistrationPage";
@@ -22,15 +22,7 @@ import ApplicantProfileForHR from './Pages/ApplicantProfileForHR';
 import HRApplicationViewPage from "./Pages/HRApplicationViewPage";
 
 
-function ProtectedRoute({ element }) {
-    const { user } = useAuth();
-    return user ? element : <Navigate to="/login" />;
-}
 
-function HRRoute({ element }) {
-    const { user } = useAuth();
-    return user && user.role === "HR" ? element : <Navigate to="/home" />;
-}
 function ApplicantProfileForHRViaParams() {
     const { applicantId } = useParams();
     return <ApplicantProfileForHR applicantId={applicantId} />;
@@ -44,28 +36,35 @@ function App() {
                 <div className="container mx-auto p-4 mt-16">
                     <Routes>
                         <Route path="/" element={<WelcomePage />} />
-                        <Route path="/home" element={<HomePage />} />
-                        <Route path="/hr/home" element={<HRRoute element={<HomePageHR />} />} />
-                        <Route path="/housing" element={<Housing />} />
-                        <Route path="/hr/HR_housing" element={<HRPage />} />
+
+
+                        {/* HR-Only Routes */}
+                        <Route path="/hr/home" element={<HRRoute><HomePageHR /></HRRoute>} />
+                        <Route path="/hr/hiring" element={<HRRoute><HiringManagementPage /></HRRoute>} />
+                        <Route path="/hr/profiles" element={<HRRoute><EmployeeProfilesPage /></HRRoute>} />
+                        <Route path="/hr/housing" element={<HRRoute><HousingManagementPage /></HRRoute>} />
+                        <Route path="/hr/HR_housing" element={<HRRoute><HRPage /></HRRoute>} />
+                        <Route path="/hr/visa-status" element={<HRRoute><VisaStatusPage /></HRRoute>} />
+                        <Route path="/hr/application-view/:employeeId" element={<HRRoute><HRApplicationViewPage /></HRRoute>} />
+                        <Route path="/hr/applicant/:applicantId" element={<HRRoute><ApplicantProfileForHRViaParams /></HRRoute>} />
+
+                        {/* Protected Routes (Logged-in users) */}
+                        <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+                        <Route path="/housing" element={<ProtectedRoute><Housing /></ProtectedRoute>} />
+                        <Route path="/onboarding" element={<ProtectedRoute><OnboardingHomePage /></ProtectedRoute>} />
+                        <Route path="/onboarding/form" element={<ProtectedRoute><OnboardingFormPage /></ProtectedRoute>} />
+                        <Route path="/onboarding/documents" element={<ProtectedRoute><OnboardingDocumentsPage /></ProtectedRoute>} />
+                        <Route path="/profile/1" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                        <Route path="/profile/2" element={<ProtectedRoute><EditProfilePage /></ProtectedRoute>} />
+                        <Route path="/visa-status" element={<ProtectedRoute><VisaStatusPage /></ProtectedRoute>} />
+                        <Route path="/employee/:id" element={<ProtectedRoute><EmployeeProfileDetailPage /></ProtectedRoute>} />
+
+                        {/* Public Routes */}
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegistrationPage />} />
-                        <Route path="/onboarding" element={<OnboardingHomePage />} />
-                        <Route path="/onboarding/form" element={<OnboardingFormPage />} />
-                        <Route
-                            path="/onboarding/documents"
-                            element={<ProtectedRoute element={<OnboardingDocumentsPage />} />}
-                        />
-                        <Route path="/profile/1" element={<ProtectedRoute element={<ProfilePage />} />} />
-                        <Route path="/profile/2" element={<ProtectedRoute element={<EditProfilePage />} />} />
-                        <Route path="/visa-status" element={<VisaStatusPage />} />
-                        <Route path="/hr/hiring" element={<HiringManagementPage />} />
-                        <Route path="/hr/application-view/:employeeId" element={<HRApplicationViewPage />} />
-                        <Route path="/hr/profiles" element={<EmployeeProfilesPage />} />
-                        <Route path="/hr/housing" element={<HousingManagementPage />} />
-                        <Route path="/hr/applicant/:applicantId" element={<ApplicantProfileForHRViaParams />} />
-                        <Route path="/employee/:id" element={<EmployeeProfileDetailPage />} />
-                        <Route path="*" element={<Navigate to="/home" replace />} />
+
+
+                        <Route path="*" element={<Navigate to="/login" replace />} />
                     </Routes>
                 </div>
             </Router>

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import {Navigate} from "react-router-dom";
 
 const AuthContext = createContext(null);
 
@@ -56,6 +57,8 @@ export const AuthProvider = ({ children }) => {
                     localStorage.removeItem("jwt");
                     setUser(null);
                 }
+            }else{
+                setUser(null);
             }
         };
 
@@ -79,7 +82,9 @@ export const AuthProvider = ({ children }) => {
     const logout = () => {
         localStorage.removeItem("jwt");
         setUser(null);
+        window.location.href = "/login";
     };
+
 
     return (
         <AuthContext.Provider value={{ user, login, logout }}>
@@ -94,4 +99,26 @@ export const useAuth = () => {
         throw new Error("useAuth must be used within an AuthProvider");
     }
     return context;
+};
+
+export const ProtectedRoute = ({ children }) => {
+    const { user } = useAuth();
+    if(!user) {
+        return <Navigate to="/login" replace />;
+    }
+    if(user.role === "HR") {
+        return <Navigate to="/hr/home" replace />;
+    }
+    return user && user.role === "employee"? children : <Navigate to="/login" replace />;
+};
+
+export const HRRoute = ({ children }) => {
+    const { user } = useAuth();
+    if(!user) {
+        return <Navigate to="/login" replace />;
+    }
+    if(user.role === "employee") {
+        return <Navigate to="/home" replace />;
+    }
+    return user && user.role === "HR" ? children : <Navigate to="/login" replace />;
 };

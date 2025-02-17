@@ -29,9 +29,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     // Allow all OPTIONS requests (pre check)
                     auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
-
-                    auth.requestMatchers("/applications", "/applications/**",
-                                    "/documents", "/documents/**")
+                    auth.requestMatchers(
+                            "/applications", "/applications/**",
+                                    "/documents", "/documents/**",
+                                    "/swagger-ui/**", "/v3/api-docs/**")
                             .permitAll();
 
                     // Other paths require authentication
