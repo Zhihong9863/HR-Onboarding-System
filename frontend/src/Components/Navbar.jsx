@@ -18,7 +18,7 @@ const Navbar = () => {
     const [applicationStatus, setApplicationStatus] = useState(null);
 
     useEffect(() => {
-        if (user && user.employeeId) {
+        if (user && user.role ==="employee" && user.employeeId) {
             axios
                 .get(`http://localhost:8082/applications/employee/${user.employeeId}`, {
                     headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
@@ -58,7 +58,7 @@ const Navbar = () => {
                                     <NavItem to="/hr/home" icon={<FaHome />} label="Home" />
                                     <NavItem to="/hr/hiring" icon={<FaUserTie />} label="Hiring" />
                                     <NavItem to="/hr/profiles" icon={<FaUsers />} label={"Employee Profiles"} />
-                                    <NavItem to="/visa-status" icon={<FaPassport />} label="Visa" />
+                                    <NavItem to="/hr/visa-status" icon={<FaPassport />} label="Visa" />
                                     <NavItem to="/hr/HR_housing" icon={<FaBuilding />} label="Housing Management " />
                                 </>
                             ) : (
