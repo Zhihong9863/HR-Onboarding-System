@@ -26,7 +26,7 @@ public class EmployeeService {
   private S3Service s3Service;
 
   private static final Set<String> VALID_VISA_TYPES = Set.of("F1", "OPT", "F1/OPT", "OPT STEM",
-          "F1/OPT STEM", "H1B","F1(CPT/OPT)", "H1-B");
+          "F1/OPT STEM", "H1B","F1(CPT/OPT)", "H1-B", "F1(OPT)", "F1(CPT)", "CPT");
 
 
   public Optional<Employee> getEmployeeByEmail(String email) {
