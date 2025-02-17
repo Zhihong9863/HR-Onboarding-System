@@ -26,7 +26,7 @@ public class FacilityReport {
     @JsonBackReference
     private Facility facility;
 
-    @Column(name = "employee_id", nullable = false, length = 24)
+    @Column(name = "employee_id", nullable = false)
     private String employeeId;
 
     @Column(name = "title", nullable = false, length = 100)
@@ -46,6 +46,7 @@ public class FacilityReport {
     @JsonManagedReference
     private List<FacilityReportDetail> reportDetails;
 
-
+    @Transient
+    private String author;
 }
 

@@ -8,26 +8,28 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.LocalDate;
 import java.util.List;
 
-
-
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Getter
-@Setter
 @Document(collection = "employees")
 public class Employee {
 
   @Id
-  private String id;
+  private String id; // Mongo _id (ObjectId)
 
   @Field("UserID")
-  private String userId;
+  private String userId; // Store Cognito sub as string
+
+  @Field("employee_id")
+  private String employeeId; // Store Cognito sub as a string
 
   @Field("FirstName")
   private String firstName;
+
+  @Field("MiddleName")
+  private String middleName;
+
   @Field("LastName")
   private String lastName;
 
@@ -73,18 +75,18 @@ public class Employee {
   @Field("address")
   private List<String> addresses;
 
-  @Field("VisaStatus ")
+  @Field("VisaStatus")
   private List<String> visaStatuses;
 
   @Field("PersonalDocument")
   private List<String> personalDocuments;
+
 
   @Field("visaDocuments")
   private List<VisaDocument> visaDocuments;// List of uploaded visa documents
 
 
 
+
   private String profilePictureUrl;
-
-
 }

@@ -1,21 +1,68 @@
 package com.hr.housingservice.Service;
-
-import com.hr.housingservice.Entity.Landlord;
+import com.hr.housingservice.Entity.*;
 import com.hr.housingservice.Dao.LandlordDao;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import java.util.List;
-import java.util.Optional;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class LandlordService {
 
     @Autowired
     private LandlordDao landlordDao;
+    @Autowired
+    private RestTemplate restTemplate;
 
+    // add employee info to each house
+    //
     public List<Landlord> findAll() {
-        return landlordDao.findAll();
+        List<Landlord> landlords = landlordDao.findAll();
+
+        // Collect all house IDs
+        List<Integer> houseIds = landlords.stream()
+                .flatMap(landlord -> landlord.getHouses().stream().map(House::getId))
+                .collect(Collectors.toList());
+
+        if (houseIds.isEmpty()) {
+            return landlords;
+        }
+
+        // Call batch API to fetch employees for all houses
+        String url = "http://localhost:8080/employees/roommate?houseIds=" +
+                houseIds.stream().map(String::valueOf).collect(Collectors.joining(","));
+
+        ResponseEntity<Map<Integer, List<Employee>>> response = restTemplate.exchange(
+                url,
+                org.springframework.http.HttpMethod.GET,
+                null,
+                new ParameterizedTypeReference<>() {}
+        );
+
+        Map<Integer, List<Employee>> houseEmployeesMap = Optional.ofNullable(response.getBody())
+                .orElse(Collections.emptyMap());
+
+        // Assign employees to each house
+        // Sort FacilityReport by createDate
+        for (Landlord landlord : landlords) {
+            for (House house : landlord.getHouses()) {
+                house.setEmployees(houseEmployeesMap.getOrDefault(house.getId(), Collections.emptyList()));
+                for (Facility facility : house.getFacilities()) {
+                    facility.getFacilityReports().sort(Comparator.comparing(FacilityReport::getCreateDate).reversed());
+                    for (FacilityReport facilityReport : facility.getFacilityReports()) {
+                        facilityReport.getReportDetails().sort(Comparator.comparing(FacilityReportDetail::getCreateDate).reversed());
+                    }
+                }
+            }
+        }
+
+        return landlords;
     }
+
 
     public Optional<Landlord> findById(Integer id) {
         return landlordDao.findById(id);

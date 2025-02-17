@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-
+import {useAuth} from "../context/AuthContext";
 const credentials = btoa(`admin:admin`);
-const loggedInEmployeeId = "67aabbb55ee6742e79eed6d0"; // Assume logged-in user
-const houseId = 1; // Assume logged-in user's house ID
+
 
 const Housing = () => {
+    const { user } = useAuth();
+    const [loggedInEmployeeId, setLoggedInEmployeeId] = useState(null)
+    const [houseId, setHouseId] = useState(null);
     const [houseDetails, setHouseDetails] = useState(null);
     const [facilityReports, setFacilityReports] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -18,7 +20,7 @@ const Housing = () => {
     const [editingComment, setEditingComment] = useState(null);
     const [editingText, setEditingText] = useState("");
     const manualEdits = useRef({});
-
+    const [employeeNames, setEmployeeNames] = useState({});
     // Fetch house details and facility reports
     const fetchData = async () => {
         try {
@@ -31,6 +33,7 @@ const Housing = () => {
             });
             const data = await res.json();
             setHouseDetails(data);
+
             // Flatten facility reports from all facilities
             const reports = data.facilities.flatMap(facility =>
                 facility.facilityReports.map(report => ({
@@ -39,21 +42,52 @@ const Housing = () => {
                     facilityId: facility.id,
                     reportDetails: report.reportDetails.map(comment => ({
                         ...comment,
-                        comment: manualEdits.current[comment.id]?.comment || comment.comment,
-                        lastModificationDate: manualEdits.current[comment.id]?.lastModificationDate || comment.lastModificationDate
+                        comment: manualEdits.current?.[comment.id]?.comment || comment.comment,
+                        lastModificationDate: manualEdits.current?.[comment.id]?.lastModificationDate || comment.lastModificationDate
                     }))
                 }))
             );
+
+            // Collect employee IDs
+            const employeeIds = new Set();
+            employeeIds.add(loggedInEmployeeId);
+            data.facilities.forEach(facility => {
+                facility.facilityReports.forEach(report => {
+                    employeeIds.add(report.employeeId);
+                    report.reportDetails.forEach(detail => employeeIds.add(detail.employeeId));
+                });
+            });
+            // Fetch employee names
+            if (employeeIds.size > 1) {
+                fetchEmployeeNames(Array.from(employeeIds));
+            }
+
             setFacilityReports(reports);
         } catch (err) {
             console.error("Error fetching house details:", err);
             setError("Failed to load house details.");
         } finally {
             setLoading(false);
+            fetchRoommates();
         }
     };
 
-    // Optionally fetch roommates (if provided by your API)
+
+    const fetchEmployeeNames = (employeeIds) => {
+        if (employeeIds.length === 0) return;
+        fetch("http://localhost:8080/employees/names", {
+            method: "POST",
+            headers: {
+                "Authorization": `Basic ${credentials}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ids: employeeIds })
+        })
+            .then(response => response.json())
+            .then(data => setEmployeeNames(data))
+            .catch(error => console.error('Error fetching employee names:', error));
+    };
+
     const fetchRoommates = async () => {
         try {
             const res = await fetch(`http://localhost:8080/employees/roommate/${houseId}`, {
@@ -64,17 +98,50 @@ const Housing = () => {
                 }
             });
             const data = await res.json();
-            // You can set this in state if needed:
-            // setRoommates(data || []);
+            setHouseDetails(prevDetails => {
+                const updatedDetails = { ...prevDetails, employees: data };
+                return updatedDetails;
+            });
+
         } catch (err) {
             console.error("Error fetching roommates:", err);
         }
     };
 
+
     useEffect(() => {
-        fetchData();
-        fetchRoommates();
-    }, []);
+        if (user?.employeeId) {
+            console.log("User loaded, setting employee ID:", user.employeeId);
+            setLoggedInEmployeeId(user.employeeId);
+        }
+    }, [user]);
+    useEffect(() => {
+        if (loggedInEmployeeId) {
+            fetchEmployeeHouseId();
+        }
+    }, [loggedInEmployeeId]);
+
+    useEffect(() => {
+        if (houseId) {
+            fetchData();
+        }
+    }, [houseId]);
+
+    const fetchEmployeeHouseId = async () => {
+        try {
+            const res = await fetch(`http://localhost:8080/employees/${loggedInEmployeeId}`, {
+                method: "GET",
+                headers: {
+                    "Authorization": `Basic ${credentials}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            const data = await res.json();
+            setHouseId(data.houseId);
+        } catch (err) {
+            console.error("Error fetching employee house ID:", err);
+        }
+    };
 
     const handleCreateReport = async () => {
         if (!newReport.title || !newReport.description || !newReport.facilityId) {
@@ -184,11 +251,11 @@ const Housing = () => {
                     <h2 className="text-xl font-semibold mb-2">House Information</h2>
                     <p><strong>Address:</strong> {houseDetails.address}</p>
                     <p><strong>Max Occupants:</strong> {houseDetails.maxOccupant}</p>
-                    {houseDetails.roommates && (
+                    {houseDetails.employees && (
                         <div className="mt-4">
                             <h3 className="font-semibold">Roommates</h3>
                             <ul className="list-disc pl-5">
-                                {houseDetails.roommates.map((roommate, index) => (
+                                {houseDetails.employees.map((roommate, index) => (
                                     <li key={index}>
                                         <p><strong>Preferred Name:</strong> {roommate.preferredName}</p>
                                         <p><strong>Cell Phone:</strong> {roommate.cellPhone}</p>
@@ -242,15 +309,16 @@ const Housing = () => {
                             {report.title} <span className="text-sm font-medium text-gray-600">({report.facilityType})</span>
                         </h3>
                         <p className="mb-2"><strong>Description:</strong> {report.description}</p>
-                        <p className="mb-2"><strong>Reported by:</strong> {report.employeeId}</p>
+
+                        <p className="mb-2"><strong>Reported by:</strong>{employeeNames[report.employeeId] || report.employeeId}</p>
                         <p className="mb-2"><strong>Timestamp:</strong> {new Date(report.createDate).toLocaleString()}</p>
                         <p className="mb-2"><strong>Status:</strong> {report.status}</p>
                         <div className="mt-4">
                             <h4 className="font-semibold mb-2">Comments:</h4>
-                            {report.reportDetails.map((comment) => (
+                            {report?.reportDetails?.map((comment) => (
                                 <div key={comment.id} className="border-t border-gray-200 pt-2">
                                     <p className="text-sm text-gray-600">
-                                        <strong>{comment.employeeId}</strong> - {new Date(comment.lastModificationDate).toLocaleString()}
+                                        <strong>{employeeNames[comment.employeeId] || comment.employeeId}</strong> - {new Date(comment.lastModificationDate).toLocaleString()}
                                     </p>
                                     {editingComment === comment.id ? (
                                         <div className="mt-2">
@@ -292,20 +360,21 @@ const Housing = () => {
                                     )}
                                 </div>
                             ))}
-                            <div className="mt-4">
-                <textarea
-                    placeholder="Add a comment..."
-                    value={newComment.reportId === report.id ? newComment.comment : ""}
-                    onChange={(e) => setNewComment({ reportId: report.id, comment: e.target.value })}
-                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                            {report.employeeId === loggedInEmployeeId && (<div className="mt-4">
+                                <textarea
+                                    placeholder="Add a comment..."
+                                    value={newComment.reportId === report.id ? newComment.comment : ""}
+                                    onChange={(e) => setNewComment({reportId: report.id, comment: e.target.value})}
+                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
                                 <button
                                     onClick={() => handleAddComment(report.id)}
                                     className="mt-2 w-full py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700"
                                 >
                                     Submit Comment
                                 </button>
-                            </div>
+                            </div>)}
+
                         </div>
                     </div>
                 ))}

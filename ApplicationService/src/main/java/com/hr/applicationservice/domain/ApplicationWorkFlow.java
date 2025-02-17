@@ -2,7 +2,6 @@ package com.hr.applicationservice.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -12,11 +11,13 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class ApplicationWorkFlow {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "employee_id", nullable = false)
+    // store Cognito sub as a readable string, so that both MySQL and MongoDB can query by employee_id
+    @Column(name = "employee_id", nullable = false, length = 255)
     private String employeeId;
 
     @Column(name = "create_date", nullable = false)
@@ -26,7 +27,7 @@ public class ApplicationWorkFlow {
     private LocalDateTime lastModificationDate;
 
     @Column(name = "status", nullable = false)
-    private String status;  //  PENDING, APPROVED, REJECTED
+    private String status;  // DRAFT, PENDING, APPROVED, REJECTED
 
     @Column(name = "comment", length = 1024)
     private String comment;

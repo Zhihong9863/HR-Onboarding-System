@@ -13,23 +13,31 @@ public class ApplicationWorkFlowController {
 
     private final ApplicationWorkFlowService appService;
 
-    // Submit application
+    // Create application record (first submission) with status DRAFT
     @PostMapping
     public ResponseEntity<?> submitApplication(@RequestBody ApplicationWorkFlow application) {
         ApplicationWorkFlow savedApp = appService.submitApplication(application);
         return ResponseEntity.ok(savedApp);
     }
 
-    // Update application (such as HR review or user resubmitting modified application)
-    @PutMapping("/{appId}")
-    public ResponseEntity<?> updateApplication(@PathVariable Long appId, @RequestBody ApplicationWorkFlow application) {
-        ApplicationWorkFlow updatedApp = appService.updateApplication(appId, application);
-        return ResponseEntity.ok(updatedApp);
+    // Update application by employeeId
+    @PutMapping("/employee/{employeeId}")
+    public ResponseEntity<?> updateApplicationByEmployeeId(
+            @PathVariable String employeeId,
+            @RequestBody ApplicationWorkFlow updatedApp) {
+        ApplicationWorkFlow result = appService.updateApplicationByEmployeeId(employeeId, updatedApp);
+        return ResponseEntity.ok(result);
     }
 
+    // Submit all documents: update status from DRAFT to PENDING
+    @PutMapping("/employee/{employeeId}/submit-docs")
+    public ResponseEntity<?> submitAllDocuments(@PathVariable String employeeId) {
+        ApplicationWorkFlow updated = appService.submitAllDocuments(employeeId);
+        return ResponseEntity.ok(updated);
+    }
 
-    // Get application status
-    @GetMapping("/{employeeId}")
+    // Get application by employeeId
+    @GetMapping("/employee/{employeeId}")
     public ResponseEntity<?> getApplication(@PathVariable String employeeId) {
         ApplicationWorkFlow application = appService.getApplication(employeeId);
         if (application == null) {

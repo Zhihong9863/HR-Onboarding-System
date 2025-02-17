@@ -11,10 +11,15 @@ import java.util.Optional;
 
 @Repository
 public interface EmployeeRepository extends MongoRepository<Employee, String> {
-  Optional<Employee> findByEmail(String email);
-  Optional<Employee> findByUserId(String userId);
 
-  @Query(value = "{ 'HouseID': ?0 }", fields = "{ 'PreferredName': 1, 'CellPhone': 1 }")
-  List<EmployeeNamePhoneDTO> findRoommatesByHouseId(String houseId);
+  Optional<Employee> findByEmail(String email);
+
+  Optional<Employee> findByEmployeeId(String employeeId);
+
+  List<Employee> findEmployeesByHouseId(String houseId);
+
+  List<Employee> findByHouseIdIn(List<String> houseIds);
+
+  List<Employee> findByEmployeeIdIn(List<String> employeeIds);
 
 }

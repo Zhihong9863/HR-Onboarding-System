@@ -1,58 +1,30 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import { FaUser, FaPassport, FaHome } from "react-icons/fa";
 
 const HomePage = () => {
-    const [employee, setEmployee] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
-    useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const response = await axios.get("http://localhost:8081/employees/profile/2");
-                setEmployee(response.data);
-            } catch (error) {
-                console.error("Error fetching profile", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchProfile();
-    }, []);
+    const sections = [
+        { title: "Profile", icon: <FaUser className="text-blue-500 text-4xl" />, route: "/profile/1" },
+        { title: "Visa Status Management", icon: <FaPassport className="text-green-500 text-4xl" />, route: "/visa" },
+        { title: "Housing", icon: <FaHome className="text-yellow-500 text-4xl" />, route: "/housing" }
+    ];
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-300">
-            <div className="w-full max-w-lg p-8 bg-white rounded-lg shadow-lg">
-                {loading ? (
-                    <div className="flex flex-col items-center">
-                        <div className="w-12 h-12 border-4 border-gray-300 border-t-blue-500 rounded-full animate-spin"></div>
-                        <p className="mt-3 text-gray-600">Loading...</p>
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100">
+            <h1 className="text-3xl font-bold text-gray-800 mb-8">Welcome to Your Dashboard</h1>
+            <div className="grid grid-cols-2 gap-8 md:grid-cols-3">
+                {sections.map((section, index) => (
+                    <div
+                        key={index}
+                        className="w-64 h-48 bg-white rounded-lg shadow-md flex flex-col items-center justify-center cursor-pointer transition-transform transform hover:scale-105"
+                        onClick={() => navigate(section.route)}
+                    >
+                        {section.icon}
+                        <h2 className="mt-4 text-lg font-semibold text-gray-700">{section.title}</h2>
                     </div>
-                ) : employee ? (
-                    <div className="text-center">
-                        <h1 className="text-3xl font-extrabold text-gray-800 mb-4">
-                            Welcome, {employee.preferredName || employee.username}!
-                        </h1>
-                        <div className="bg-gray-100 p-4 rounded-md shadow-md">
-                            <p className="text-gray-700 font-medium">
-                                <span className="font-bold text-gray-900">First Name:</span> {employee.firstName}
-                            </p>
-                            <p className="text-gray-700 font-medium">
-                                <span className="font-bold text-gray-900">Last Name:</span> {employee.lastName}
-                            </p>
-                            <p className="text-gray-700 font-medium">
-                                <span className="font-bold text-gray-900">Cell Phone:</span> {employee.cellPhone}
-                            </p>
-                        </div>
-                        <button
-                            onClick={() => window.location.href = "/profile/2"}
-                            className="mt-6 px-6 py-2 text-white bg-blue-500 rounded hover:bg-blue-600 transition-all">
-                            View Profile
-                        </button>
-                    </div>
-                ) : (
-                        <h2 className="text-center text-red-500 font-semibold">No Employee Data Found</h2>
-                    )}
+                ))}
             </div>
         </div>
     );

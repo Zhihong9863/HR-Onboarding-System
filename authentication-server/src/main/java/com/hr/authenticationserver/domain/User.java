@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 @Entity
 @Table(name = "users")
@@ -20,13 +19,17 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Store the unique user identifier (sub) returned by Cognito and ensure consistency with the frontend
+    @Column(name = "employee_id", unique = true)
+    private String employeeId;
+
     @Column(unique = true, nullable = false)
     private String username;
 
     @Column(unique = true, nullable = false)
     private String email;
 
-    // Due to the password being managed by Cognito, a fixed identifier is stored here
+    // The password is actually stored in Cognito, where it is fixed as' null '
     @Column(nullable = false)
     private String password;
 
@@ -41,7 +44,6 @@ public class User {
 
     @Builder.Default
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @JsonManagedReference
     private Set<UserRole> userRoles = new HashSet<>();
 
     public void addRole(Role role) {
