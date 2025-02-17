@@ -1,8 +1,8 @@
 package com.hr.employeeservice.controller;
+
 import com.hr.employeeservice.domain.VisaDocument;
 import com.hr.employeeservice.service.VisaStatusService;
 import com.hr.employeeservice.service.S3Service;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,10 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-
 
 @RestController
 @RequestMapping("/employees/visa-status")
@@ -26,57 +24,42 @@ public class VisaStatusController {
   @Autowired
   private S3Service s3Service;
 
+  /**
+   * GET endpoint to fetch all visa documents for a user.
+   */
   @GetMapping("/{userId}")
   public ResponseEntity<?> getVisaDocuments(@PathVariable String userId) {
     logger.info("Received request to fetch visa documents for userId: {}", userId);
-
     if (userId == null || userId.trim().isEmpty()) {
       logger.error("User ID is missing or empty");
       return ResponseEntity.badRequest().body("User ID is required.");
     }
     try {
       List<VisaDocument> documents = visaStatusService.getVisaDocuments(userId);
-
-      if (documents == null) {
-        logger.error("Visa documents list is null for userId: {}", userId);
-        return ResponseEntity.status(500).body("Error retrieving visa documents.");
-      }
-
-      if (documents.isEmpty()) {
-        return ResponseEntity.ok(Collections.emptyList()); // ✅ Return an empty list instead of 404
-      }
-
-    logger.info("Fetched {} visa documents for userId: {}", documents.size(), userId);
-    return ResponseEntity.ok(documents);
+      logger.info("Fetched {} visa documents for userId: {}", documents.size(), userId);
+      return ResponseEntity.ok(documents);
     } catch (Exception e) {
       logger.error("Exception while fetching visa documents for userId: {}", userId, e);
       return ResponseEntity.status(500).body("Internal server error: " + e.getMessage());
     }
-
   }
 
+  /**
+   * POST endpoint for uploading a visa document.
+   */
   @PostMapping("/upload/{userId}/{documentType}")
   public ResponseEntity<?> uploadVisaDocument(
           @PathVariable String userId,
           @PathVariable String documentType,
           @RequestParam("file") MultipartFile file) {
-
     logger.info("Received visa document upload request. UserID: {}, DocumentType: {}", userId, documentType);
-
     try {
-      // Upload file and get the URL
       VisaDocument uploadedDoc = visaStatusService.uploadVisaDocument(userId, documentType, file);
-
-      // Ensure file URL is not null
       if (uploadedDoc == null || uploadedDoc.getFileUrl() == null) {
-        logger.error("File uploaded, but no URL returned. UserID: {}, DocumentType: {}", userId, documentType);
+        logger.error("File uploaded, but no URL returned for UserID: {}, DocumentType: {}", userId, documentType);
         return ResponseEntity.internalServerError().body(Map.of("error", "File upload successful, but no URL returned."));
       }
-
-      // Log success
       logger.info("Visa document uploaded successfully. File URL: {}", uploadedDoc.getFileUrl());
-
-      // Return response with file URL
       return ResponseEntity.ok(Map.of(
               "message", "Visa document uploaded successfully",
               "fileUrl", uploadedDoc.getFileUrl(),
@@ -88,26 +71,64 @@ public class VisaStatusController {
     }
   }
 
+  /**
+   * PUT endpoint for HR to update the status of a visa document.
+   * The request body should contain:
+   * {
+   *    "status": "APPROVED" or "REJECTED",
+   *    "hrFeedback": "Feedback message if rejected" (optional for approved)
+   * }
+   */
+  @PutMapping("/{userId}/{documentType}")
+  public ResponseEntity<?> updateVisaDocumentStatus(
+          @PathVariable String userId,
+          @PathVariable String documentType,
+          @RequestBody Map<String, String> payload) {
+    String newStatus = payload.get("status");
+    String hrFeedback = payload.get("hrFeedback"); // Optional; required if status is REJECTED
+    try {
+      VisaDocument updatedDoc = visaStatusService.updateVisaDocumentStatus(userId, documentType, newStatus, hrFeedback);
+      return ResponseEntity.ok(updatedDoc);
+    } catch (Exception e) {
+      logger.error("Error updating visa document status for userId: {}, documentType: {}. Error: {}", userId, documentType, e.getMessage());
+      return ResponseEntity.status(500).body("Error updating visa document status: " + e.getMessage());
+    }
+  }
+
+  /**
+   * GET endpoint to fetch the visa workflow status for a user.
+   * This returns the status of each required document (e.g., OPT Receipt, OPT EAD, etc.).
+   */
+  @GetMapping("/{userId}/workflow")
+  public ResponseEntity<?> getVisaWorkflowStatus(@PathVariable String userId) {
+    try {
+      List<Map<String, String>> workflowStatus = visaStatusService.getVisaWorkflowStatus(userId);
+      return ResponseEntity.ok(workflowStatus);
+    } catch (Exception e) {
+      logger.error("Error fetching visa workflow status for userId: {}. Error: {}", userId, e.getMessage());
+      return ResponseEntity.status(500).body("Error fetching visa workflow status: " + e.getMessage());
+    }
+  }
 
   @GetMapping("/download/{userId}")
-  public ResponseEntity<?> getDownloadUrl(@PathVariable String userId, @RequestParam("filePath") String filePath) {
-    try{
+  public ResponseEntity<?> getDownloadUrl(@PathVariable String userId,
+                                          @RequestParam("filePath") String filePath) {
+    try {
       logger.info("Generating download link for user: {}, filePath: {}", userId, filePath);
-      System.out.println("Download filePath: "+filePath);
 
+      // The filePath is everything after ".com/" in the fileUrl, e.g. "visa-documents/user123/OPT Receipt/xxx.pdf"
       String fileKey = filePath;
-
       logger.info("Fetching download URL for fileKey: {}", fileKey);
 
       String downloadUrl = s3Service.generateDownloadUrl(fileKey);
-      logger.info("Generated download URL: {}", downloadUrl);
+      logger.info("Generated presigned URL: {}", downloadUrl);
 
-      return ResponseEntity.ok().body(downloadUrl);
-
+      // Return JSON with "downloadUrl"
+      return ResponseEntity.ok(Map.of("downloadUrl", downloadUrl));
     } catch (Exception e) {
-      return ResponseEntity.status(500).body("Error generating visaDocument" +
-              " download link: " + e.getMessage());
+      logger.error("Error generating visaDocument download link for user: {}, filePath: {}", userId, filePath, e);
+      return ResponseEntity.status(500).body("Error generating visaDocument download link: " + e.getMessage());
     }
-
   }
+
 }
