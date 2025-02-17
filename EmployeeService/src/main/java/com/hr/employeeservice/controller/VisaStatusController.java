@@ -131,4 +131,40 @@ public class VisaStatusController {
     }
   }
 
+  /**
+   *   postman test for delete visa types
+   */
+
+  /**
+   * DELETE endpoint: remove a specific documentType from the user's visaDocuments.
+   * e.g. DELETE /employees/visa-status/{userId}/{documentType}
+   */
+  @DeleteMapping("/{userId}/{documentType}")
+  public ResponseEntity<?> removeVisaDocument(
+          @PathVariable String userId,
+          @PathVariable String documentType
+  ) {
+    try {
+      visaStatusService.removeVisaDocument(userId, documentType);
+      return ResponseEntity.ok("Removed document type: " + documentType + " from userId: " + userId);
+    } catch (Exception e) {
+      return ResponseEntity.status(500).body("Error removing document: " + e.getMessage());
+    }
+  }
+
+  /**
+   * DELETE endpoint: remove ALL visa documents for this user.
+   * e.g. DELETE /employees/visa-status/{userId}/all
+   * http://localhost:8081/employees/visa-status/f1abe5a0-7071-70f1-da56-8043641cdaea/all
+   */
+  @DeleteMapping("/{userId}/all")
+  public ResponseEntity<?> removeAllVisaDocuments(@PathVariable String userId) {
+    try {
+      visaStatusService.removeAllVisaDocuments(userId);
+      return ResponseEntity.ok("Cleared all visa documents for userId: " + userId);
+    } catch (Exception e) {
+      return ResponseEntity.status(500).body("Error clearing all documents: " + e.getMessage());
+    }
+  }
+
 }

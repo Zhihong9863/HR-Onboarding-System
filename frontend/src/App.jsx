@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import {BrowserRouter as Router, Routes, Route, Navigate, useParams} from "react-router-dom";
 import Navbar from "./components/Navbar";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import HomePage from "./pages/HomePage";
@@ -19,6 +19,7 @@ import HRPage from "./Pages/hr_housing.jsx"
 import EmployeeProfileDetailPage from "./Pages/EmployeeProfileDetailPage";
 import VisaStatusPage from "./Pages/VisaStatusPage";
 import ApplicantProfileForHR from './Pages/ApplicantProfileForHR';
+import HRApplicationViewPage from "./Pages/HRApplicationViewPage";
 
 
 function ProtectedRoute({ element }) {
@@ -59,6 +60,7 @@ function App() {
                         <Route path="/profile/2" element={<ProtectedRoute element={<EditProfilePage />} />} />
                         <Route path="/visa-status" element={<VisaStatusPage />} />
                         <Route path="/hr/hiring" element={<HiringManagementPage />} />
+                        <Route path="/hr/application-view/:employeeId" element={<HRApplicationViewPage />} />
                         <Route path="/hr/profiles" element={<EmployeeProfilesPage />} />
                         <Route path="/hr/housing" element={<HousingManagementPage />} />
                         <Route path="/hr/applicant/:applicantId" element={<ApplicantProfileForHRViaParams />} />

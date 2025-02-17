@@ -256,13 +256,9 @@ public class EmployeeController {
                 String tempKey = fileInfo.get("tempKey"); // e.g. "temp/employeeId/xxx.pdf"
                 String title = fileInfo.get("title");       // e.g. "OPT Receipt"
 
-                // If there is a type passed in the front-end, it will be judged based on the type.
-                // If not, it will be judged based on the title
-
+                // Determine type based on front-end input or title keywords
                 String type = fileInfo.get("type");
                 if (type == null || type.isEmpty()) {
-
-                    // If the title contains certain keywords, set it as required
                     if (title.toLowerCase().contains("driver") ||
                             title.toLowerCase().contains("opt receipt") ||
                             title.toLowerCase().contains("opt ead") ||
@@ -277,23 +273,35 @@ public class EmployeeController {
                 }
                 boolean isRequired = type.equals("Required");
 
-                // 1) build final key: substitute "temp/" 为 "final/"
+                // 1) Build final key by replacing "temp/" with "final/"
                 String finalKey = tempKey.replace("temp/", "final/");
 
-                // 2) move in S3
+                // 2) Move file in S3
                 s3Service.moveFile(tempKey, finalKey);
 
-                // 3) Create digital_document record via Feign call
+                // 3) Determine a dynamic description based on file path or title
+                String description;
+                String lowerKey = tempKey.toLowerCase();
+                if (lowerKey.contains("visa-documents")) {
+                    description = "Visa document.";
+                } else if (lowerKey.contains("profile")) {
+                    description = "Profile document.";
+                } else if (lowerKey.contains("opt")) {
+                    description = "OPT-related document.";
+                } else {
+                    description = "Additional document.";
+                }
+
+                // 4) Create digital_document record via Feign call
                 DigitalDocumentDTO doc = new DigitalDocumentDTO();
                 doc.setEmployeeId(employeeId);
                 doc.setTitle(title);
                 doc.setPath(finalKey);
-                doc.setDescription("Moved from temp to final");
+                doc.setDescription(description);
                 doc.setIsRequired(isRequired);
                 doc.setType(type);
 
                 DigitalDocumentDTO saved = documentClient.createDocument(doc);
-
             }
             return ResponseEntity.ok("Files moved to final & records created successfully.");
         } catch (Exception e) {

@@ -314,4 +314,45 @@ public class VisaStatusService {
     }
     return workflowStatus;
   }
+
+  /**
+   * test use for delete or delete all document type fields, using them in postman
+   */
+
+
+  // 1) Delete specified documentType
+  public void removeVisaDocument(String userId, String documentType) {
+    Employee employee = employeeRepository.findByEmployeeId(userId)
+            .orElseThrow(() -> new RuntimeException("Employee not found: " + userId));
+
+    if (employee.getVisaDocuments() != null) {
+      boolean removed = employee.getVisaDocuments().removeIf(
+              doc -> doc.getDocumentType().equalsIgnoreCase(documentType)
+      );
+      if (removed) {
+        logger.info("Removed documentType={} from userId={}", documentType, userId);
+        employeeRepository.save(employee);
+      } else {
+        logger.warn("No document found with type={} for userId={}", documentType, userId);
+      }
+    }
+  }
+
+  // 2) Clear all visa documents
+  public void removeAllVisaDocuments(String userId) {
+    Employee employee = employeeRepository.findByEmployeeId(userId)
+            .orElseThrow(() -> new RuntimeException("Employee not found: " + userId));
+
+    if (employee.getVisaDocuments() != null && !employee.getVisaDocuments().isEmpty()) {
+      employee.getVisaDocuments().clear();
+      employeeRepository.save(employee);
+      logger.info("Cleared all visa documents for userId={}", userId);
+    } else {
+      logger.warn("No visa documents to clear for userId={}", userId);
+    }
+  }
+
 }
+
+
+
