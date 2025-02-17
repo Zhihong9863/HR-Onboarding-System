@@ -17,6 +17,9 @@ const ProfilePage = () => {
     // Final documents (from application-service)
     const [finalDocs, setFinalDocs] = useState([]);
 
+    // ▼ New: Work Authorization docs (from employee-service's visa-status)
+    const [workAuthDocs, setWorkAuthDocs] = useState([]);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -29,7 +32,7 @@ const ProfilePage = () => {
         emergency: false,
     });
 
-    // ------------------- Fetch Profile & Final Docs -------------------
+    // ------------------- 1) Fetch Profile & Final Docs -------------------
     useEffect(() => {
         if (!employeeId) {
             setLoading(false);
@@ -88,6 +91,33 @@ const ProfilePage = () => {
                 setError("Failed to fetch profile/documents");
             })
             .finally(() => setLoading(false));
+    }, [employeeId]);
+
+    // ------------------- 2) Fetch Work Authorization Docs -------------------
+    useEffect(() => {
+        if (!employeeId) return;
+        axios
+            .get(`http://localhost:8081/employees/visa-status/${employeeId}`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
+            })
+            .then((res) => {
+                // This returns an array of VisaDocument:
+                // [
+                //   {
+                //     "userId": "xxx",
+                //     "documentType": "I-983",
+                //     "fileUrl": "https://.../visa-documents/xxx/I-983/filename.pdf",
+                //     "status": "REJECTED",
+                //     "hrFeedback": "...",
+                //     "uploadDate": "...",
+                //   },
+                //   ...
+                // ]
+                setWorkAuthDocs(res.data);
+            })
+            .catch((err) => {
+                console.error("Error fetching work auth docs:", err);
+            });
     }, [employeeId]);
 
     // ------------------- Input Change Handler -------------------
@@ -176,51 +206,80 @@ const ProfilePage = () => {
         }
     };
 
+    // ------------------- Download Work Auth doc => same logic, but from fileUrl -------------------
+    const handleDownloadWorkAuth = async (doc) => {
+        if (!doc.fileUrl) return;
+        // doc.fileUrl like: "https://hr-onboarding-files.s3.us-east-2.amazonaws.com/visa-documents/xxx/I-983/filename.pdf"
+        const filePath = doc.fileUrl.split(".com/")[1];
+        if (!filePath) return;
+        try {
+            const response = await axios.get(
+                `http://localhost:8081/employees/visa-status/download/${employeeId}?filePath=${encodeURIComponent(filePath)}`,
+                { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
+            );
+            const downloadUrl = response.data.downloadUrl;
+            if (downloadUrl) {
+                window.open(downloadUrl, "_blank");
+            }
+        } catch (err) {
+            console.error("Error downloading work auth doc:", err);
+        }
+    };
+
     // ------------------- Render Sections -------------------
+
+    // Modern Card container style for sections
+    const SectionCard = ({ title, children, actionButtons }) => (
+        <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+            <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-semibold text-gray-800">{title}</h3>
+                {actionButtons && <div>{actionButtons}</div>}
+            </div>
+            <div>{children}</div>
+        </div>
+    );
 
     // Name & Profile Photo
     const renderNameSection = () => (
-        <div className="border p-4 rounded-md mb-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold">Name</h3>
-                <div>
-                    {editState.name ? (
-                        <>
-                            <button
-                                onClick={() => handleSave("name")}
-                                className="mr-2 text-green-600"
-                            >
-                                Save
-                            </button>
-                            <button
-                                onClick={() => toggleEdit("name")}
-                                className="text-red-600"
-                            >
-                                Cancel
-                            </button>
-                        </>
-                    ) : (
+        <SectionCard
+            title="Name"
+            actionButtons={
+                editState.name ? (
+                    <>
+                        <button
+                            onClick={() => handleSave("name")}
+                            className="mr-3 text-green-600 hover:text-green-800 transition-colors"
+                        >
+                            Save
+                        </button>
                         <button
                             onClick={() => toggleEdit("name")}
-                            className="text-blue-600"
+                            className="text-red-600 hover:text-red-800 transition-colors"
                         >
-                            Edit
+                            Cancel
                         </button>
-                    )}
-                </div>
-            </div>
-
+                    </>
+                ) : (
+                    <button
+                        onClick={() => toggleEdit("name")}
+                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                        Edit
+                    </button>
+                )
+            }
+        >
             {/* Profile Picture */}
-            <div className="flex justify-center mb-4">
+            <div className="flex justify-center mb-6">
                 <div className="relative">
                     <img
                         src={profile.profilePictureUrl || "/images/avatar_placeholder.png"}
                         alt="Profile"
-                        className="w-32 h-32 object-cover rounded-full border"
+                        className="w-32 h-32 object-cover rounded-full border border-gray-200"
                     />
                     <label
                         htmlFor="photoUpload"
-                        className="absolute bottom-0 right-0 bg-gray-800 text-white text-sm p-1 rounded cursor-pointer"
+                        className="absolute bottom-0 right-0 bg-gray-700 text-white text-xs py-1 px-2 rounded cursor-pointer hover:bg-gray-600 transition-colors"
                     >
                         Change
                     </label>
@@ -235,135 +294,133 @@ const ProfilePage = () => {
             </div>
 
             {/* Name fields */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label className="block text-sm font-medium">First Name</label>
+                    <label className="block text-sm font-medium text-gray-700">First Name</label>
                     <input
                         type="text"
                         name="firstName"
                         value={profile.firstName || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Last Name</label>
+                    <label className="block text-sm font-medium text-gray-700">Last Name</label>
                     <input
                         type="text"
                         name="lastName"
                         value={profile.lastName || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Middle Name</label>
+                    <label className="block text-sm font-medium text-gray-700">Middle Name</label>
                     <input
                         type="text"
                         name="middleName"
                         value={profile.middleName || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Preferred Name</label>
+                    <label className="block text-sm font-medium text-gray-700">Preferred Name</label>
                     <input
                         type="text"
                         name="preferredName"
                         value={profile.preferredName || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
-                <div className="col-span-2">
-                    <label className="block text-sm font-medium">Email</label>
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700">Email</label>
                     <input
                         type="email"
                         name="email"
                         value={profile.email || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
-                <div className="col-span-2">
-                    <label className="block text-sm font-medium">SSN</label>
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700">SSN</label>
                     <input
                         type="text"
                         name="ssn"
                         value={profile.ssn || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Date of Birth</label>
+                    <label className="block text-sm font-medium text-gray-700">Date of Birth</label>
                     <input
                         type="date"
                         name="dob"
                         value={profile.dob || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Gender</label>
+                    <label className="block text-sm font-medium text-gray-700">Gender</label>
                     <input
                         type="text"
                         name="gender"
                         value={profile.gender || ""}
                         onChange={handleInputChange}
                         disabled={!editState.name}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
             </div>
-        </div>
+        </SectionCard>
     );
 
     // Address
     const renderAddressSection = () => (
-        <div className="border p-4 rounded-md mb-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold">Address</h3>
-                <div>
-                    {editState.address ? (
-                        <>
-                            <button
-                                onClick={() => handleSave("address")}
-                                className="mr-2 text-green-600"
-                            >
-                                Save
-                            </button>
-                            <button
-                                onClick={() => toggleEdit("address")}
-                                className="text-red-600"
-                            >
-                                Cancel
-                            </button>
-                        </>
-                    ) : (
+        <SectionCard
+            title="Address"
+            actionButtons={
+                editState.address ? (
+                    <>
+                        <button
+                            onClick={() => handleSave("address")}
+                            className="mr-3 text-green-600 hover:text-green-800 transition-colors"
+                        >
+                            Save
+                        </button>
                         <button
                             onClick={() => toggleEdit("address")}
-                            className="text-blue-600"
+                            className="text-red-600 hover:text-red-800 transition-colors"
                         >
-                            Edit
+                            Cancel
                         </button>
-                    )}
-                </div>
-            </div>
-
+                    </>
+                ) : (
+                    <button
+                        onClick={() => toggleEdit("address")}
+                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                        Edit
+                    </button>
+                )
+            }
+        >
             {profile.addresses && profile.addresses.length >= 5 ? (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium">Apt/Building #</label>
+                        <label className="block text-sm font-medium text-gray-700">Apt/Building #</label>
                         <input
                             type="text"
                             value={profile.addresses[0]}
@@ -373,11 +430,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, addresses: updated }));
                             }}
                             disabled={!editState.address}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium">Street</label>
+                        <label className="block text-sm font-medium text-gray-700">Street</label>
                         <input
                             type="text"
                             value={profile.addresses[1]}
@@ -387,11 +444,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, addresses: updated }));
                             }}
                             disabled={!editState.address}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium">City</label>
+                        <label className="block text-sm font-medium text-gray-700">City</label>
                         <input
                             type="text"
                             value={profile.addresses[2]}
@@ -401,11 +458,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, addresses: updated }));
                             }}
                             disabled={!editState.address}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium">State</label>
+                        <label className="block text-sm font-medium text-gray-700">State</label>
                         <input
                             type="text"
                             value={profile.addresses[3]}
@@ -415,11 +472,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, addresses: updated }));
                             }}
                             disabled={!editState.address}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
-                    <div className="col-span-2">
-                        <label className="block text-sm font-medium">ZIP Code</label>
+                    <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700">ZIP Code</label>
                         <input
                             type="text"
                             value={profile.addresses[4]}
@@ -429,110 +486,107 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, addresses: updated }));
                             }}
                             disabled={!editState.address}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                 </div>
             ) : (
-                <p>No Address Information Available</p>
+                <p className="text-gray-600">No Address Information Available</p>
             )}
-        </div>
+        </SectionCard>
     );
 
     // Contact info
     const renderContactSection = () => (
-        <div className="border p-4 rounded-md mb-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold">Contact Info</h3>
-                <div>
-                    {editState.contact ? (
-                        <>
-                            <button
-                                onClick={() => handleSave("contact")}
-                                className="mr-2 text-green-600"
-                            >
-                                Save
-                            </button>
-                            <button
-                                onClick={() => toggleEdit("contact")}
-                                className="text-red-600"
-                            >
-                                Cancel
-                            </button>
-                        </>
-                    ) : (
+        <SectionCard
+            title="Contact Info"
+            actionButtons={
+                editState.contact ? (
+                    <>
+                        <button
+                            onClick={() => handleSave("contact")}
+                            className="mr-3 text-green-600 hover:text-green-800 transition-colors"
+                        >
+                            Save
+                        </button>
                         <button
                             onClick={() => toggleEdit("contact")}
-                            className="text-blue-600"
+                            className="text-red-600 hover:text-red-800 transition-colors"
                         >
-                            Edit
+                            Cancel
                         </button>
-                    )}
-                </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+                    </>
+                ) : (
+                    <button
+                        onClick={() => toggleEdit("contact")}
+                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                        Edit
+                    </button>
+                )
+            }
+        >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label className="block text-sm font-medium">Cell Phone</label>
+                    <label className="block text-sm font-medium text-gray-700">Cell Phone</label>
                     <input
                         type="text"
                         name="cellPhone"
                         value={profile.cellPhone || ""}
                         onChange={handleInputChange}
                         disabled={!editState.contact}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Work Phone</label>
+                    <label className="block text-sm font-medium text-gray-700">Work Phone</label>
                     <input
                         type="text"
                         name="alternatePhone"
                         value={profile.alternatePhone || ""}
                         onChange={handleInputChange}
                         disabled={!editState.contact}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
             </div>
-        </div>
+        </SectionCard>
     );
 
     // Employment & Visa (split into two sub-grids for clarity)
     const renderEmploymentSection = () => (
-        <div className="border p-4 rounded-md mb-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold">Employment &amp; Visa Status</h3>
-                <div>
-                    {editState.employment ? (
-                        <>
-                            <button
-                                onClick={() => handleSave("employment")}
-                                className="mr-2 text-green-600"
-                            >
-                                Save
-                            </button>
-                            <button
-                                onClick={() => toggleEdit("employment")}
-                                className="text-red-600"
-                            >
-                                Cancel
-                            </button>
-                        </>
-                    ) : (
+        <SectionCard
+            title="Employment & Visa Status"
+            actionButtons={
+                editState.employment ? (
+                    <>
+                        <button
+                            onClick={() => handleSave("employment")}
+                            className="mr-3 text-green-600 hover:text-green-800 transition-colors"
+                        >
+                            Save
+                        </button>
                         <button
                             onClick={() => toggleEdit("employment")}
-                            className="text-blue-600"
+                            className="text-red-600 hover:text-red-800 transition-colors"
                         >
-                            Edit
+                            Cancel
                         </button>
-                    )}
-                </div>
-            </div>
-
+                    </>
+                ) : (
+                    <button
+                        onClick={() => toggleEdit("employment")}
+                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                        Edit
+                    </button>
+                )
+            }
+        >
             {/* Row 1: the "visaStatuses" array fields */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label className="block text-sm font-medium">Visa Type</label>
+                    <label className="block text-sm font-medium text-gray-700">Visa Type</label>
                     <input
                         type="text"
                         value={profile.visaStatuses?.[0] || ""}
@@ -542,11 +596,11 @@ const ProfilePage = () => {
                             setProfile((prev) => ({ ...prev, visaStatuses: updated }));
                         }}
                         disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Active Flag</label>
+                    <label className="block text-sm font-medium text-gray-700">Active Flag</label>
                     <select
                         value={profile.visaStatuses?.[1] || ""}
                         onChange={(e) => {
@@ -555,7 +609,7 @@ const ProfilePage = () => {
                             setProfile((prev) => ({ ...prev, visaStatuses: updated }));
                         }}
                         disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     >
                         <option value="">--Select--</option>
                         <option value="true">True</option>
@@ -565,7 +619,7 @@ const ProfilePage = () => {
                     </select>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">Start Date</label>
+                    <label className="block text-sm font-medium text-gray-700">Start Date</label>
                     <input
                         type="date"
                         value={profile.visaStatuses?.[2] || ""}
@@ -575,11 +629,11 @@ const ProfilePage = () => {
                             setProfile((prev) => ({ ...prev, visaStatuses: updated }));
                         }}
                         disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium">End Date</label>
+                    <label className="block text-sm font-medium text-gray-700">End Date</label>
                     <input
                         type="date"
                         value={profile.visaStatuses?.[3] || ""}
@@ -589,11 +643,11 @@ const ProfilePage = () => {
                             setProfile((prev) => ({ ...prev, visaStatuses: updated }));
                         }}
                         disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
-                <div className="col-span-2">
-                    <label className="block text-sm font-medium">Last Modification Date</label>
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700">Last Modification Date</label>
                     <input
                         type="datetime-local"
                         value={profile.visaStatuses?.[4] || ""}
@@ -603,87 +657,63 @@ const ProfilePage = () => {
                             setProfile((prev) => ({ ...prev, visaStatuses: updated }));
                         }}
                         disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
             </div>
 
-            <hr className="my-4" />
+            <hr className="my-6 border-gray-200" />
 
-            <div className="grid grid-cols-2 gap-4">
-
-                {/*<div>*/}
-                {/*    <label className="block text-sm font-medium">Employment Start Date</label>*/}
-                {/*    <input*/}
-                {/*        type="date"*/}
-                {/*        name="startDate"*/}
-                {/*        value={profile.startDate || ""}*/}
-                {/*        onChange={handleInputChange}*/}
-                {/*        disabled={!editState.employment}*/}
-                {/*        className="w-full border p-2 rounded"*/}
-                {/*    />*/}
-                {/*</div>*/}
-                {/*<div>*/}
-                {/*    <label className="block text-sm font-medium">Employment End Date</label>*/}
-                {/*    <input*/}
-                {/*        type="date"*/}
-                {/*        name="endDate"*/}
-                {/*        value={profile.endDate || ""}*/}
-                {/*        onChange={handleInputChange}*/}
-                {/*        disabled={!editState.employment}*/}
-                {/*        className="w-full border p-2 rounded"*/}
-                {/*    />*/}
-                {/*</div>*/}
-                <div className="col-span-2">
-                    <label className="block text-sm font-medium">House ID</label>
+            <div className="grid grid-cols-1">
+                <div>
+                    <label className="block text-sm font-medium text-gray-700">House ID</label>
                     <input
                         type="text"
                         name="houseId"
                         value={profile.houseId || ""}
                         onChange={handleInputChange}
                         disabled={!editState.employment}
-                        className="w-full border p-2 rounded"
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                     />
                 </div>
             </div>
-        </div>
+        </SectionCard>
     );
 
     // Emergency contact
     const renderEmergencySection = () => (
-        <div className="border p-4 rounded-md mb-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold">Emergency Contact</h3>
-                <div>
-                    {editState.emergency ? (
-                        <>
-                            <button
-                                onClick={() => handleSave("emergency")}
-                                className="mr-2 text-green-600"
-                            >
-                                Save
-                            </button>
-                            <button
-                                onClick={() => toggleEdit("emergency")}
-                                className="text-red-600"
-                            >
-                                Cancel
-                            </button>
-                        </>
-                    ) : (
+        <SectionCard
+            title="Emergency Contact"
+            actionButtons={
+                editState.emergency ? (
+                    <>
+                        <button
+                            onClick={() => handleSave("emergency")}
+                            className="mr-3 text-green-600 hover:text-green-800 transition-colors"
+                        >
+                            Save
+                        </button>
                         <button
                             onClick={() => toggleEdit("emergency")}
-                            className="text-blue-600"
+                            className="text-red-600 hover:text-red-800 transition-colors"
                         >
-                            Edit
+                            Cancel
                         </button>
-                    )}
-                </div>
-            </div>
+                    </>
+                ) : (
+                    <button
+                        onClick={() => toggleEdit("emergency")}
+                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                        Edit
+                    </button>
+                )
+            }
+        >
             {profile.contacts && profile.contacts.length >= 5 ? (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-sm font-medium">First Name</label>
+                        <label className="block text-sm font-medium text-gray-700">First Name</label>
                         <input
                             type="text"
                             value={profile.contacts[0]}
@@ -693,11 +723,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, contacts: updated }));
                             }}
                             disabled={!editState.emergency}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium">Last Name</label>
+                        <label className="block text-sm font-medium text-gray-700">Last Name</label>
                         <input
                             type="text"
                             value={profile.contacts[1]}
@@ -707,11 +737,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, contacts: updated }));
                             }}
                             disabled={!editState.emergency}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium">Phone</label>
+                        <label className="block text-sm font-medium text-gray-700">Phone</label>
                         <input
                             type="text"
                             value={profile.contacts[2]}
@@ -721,11 +751,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, contacts: updated }));
                             }}
                             disabled={!editState.emergency}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium">Email</label>
+                        <label className="block text-sm font-medium text-gray-700">Email</label>
                         <input
                             type="email"
                             value={profile.contacts[3]}
@@ -735,11 +765,11 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, contacts: updated }));
                             }}
                             disabled={!editState.emergency}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
-                    <div className="col-span-2">
-                        <label className="block text-sm font-medium">Relationship</label>
+                    <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700">Relationship</label>
                         <input
                             type="text"
                             value={profile.contacts[4]}
@@ -749,30 +779,27 @@ const ProfilePage = () => {
                                 setProfile((prev) => ({ ...prev, contacts: updated }));
                             }}
                             disabled={!editState.emergency}
-                            className="w-full border p-2 rounded"
+                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
                 </div>
             ) : (
-                <p>No Emergency Contact Information</p>
+                <p className="text-gray-600">No Emergency Contact Information</p>
             )}
-        </div>
+        </SectionCard>
     );
 
-    // Final documents from finalDocs
+    // 6) Final documents from finalDocs
     const renderDocumentsSection = () => (
-        <div className="border p-4 rounded-md mb-4">
-            <div className="flex justify-between items-center mb-2">
-                <h3 className="text-lg font-semibold">Personal Documents</h3>
-            </div>
+        <SectionCard title="Personal Documents">
             {finalDocs.length > 0 ? (
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                     {finalDocs.map((doc) => (
-                        <li key={doc.id} className="flex items-center justify-between">
-                            <span className="font-medium">{doc.title || "Untitled Document"}</span>
+                        <li key={doc.id} className="flex items-center justify-between border-b pb-2">
+                            <span className="font-medium text-gray-700">{doc.title || "Untitled Document"}</span>
                             <button
                                 onClick={() => handleDownloadDoc(doc)}
-                                className="text-blue-600 hover:underline"
+                                className="text-blue-600 hover:underline transition-colors"
                             >
                                 Download
                             </button>
@@ -780,15 +807,68 @@ const ProfilePage = () => {
                     ))}
                 </ul>
             ) : (
-                <p>No documents uploaded.</p>
+                <p className="text-gray-600">No documents uploaded.</p>
             )}
-        </div>
+        </SectionCard>
     );
+
+    // ▼ 7) Work Authorization Documents
+    //    We'll group them by documentType, so e.g. "I-983" => multiple files
+    const renderWorkAuthorizationSection = () => {
+        if (!workAuthDocs || workAuthDocs.length === 0) {
+            return (
+                <SectionCard title="Work Authorization Documents">
+                    <p className="text-gray-600">No visa documents found.</p>
+                </SectionCard>
+            );
+        }
+
+        // Group docs by documentType
+        const docsByType = workAuthDocs.reduce((map, doc) => {
+            const type = doc.documentType;
+            if (!map[type]) map[type] = [];
+            map[type].push(doc);
+            return map;
+        }, {});
+
+        return (
+            <SectionCard title="Work Authorization Documents">
+                {Object.entries(docsByType).map(([docType, docs]) => (
+                    <div key={docType} className="mb-5 pl-4 border-l-2 border-blue-200">
+                        <h4 className="text-lg font-semibold text-gray-800 mb-2">{docType}</h4>
+                        <ul className="space-y-2 ml-4 list-disc">
+                            {docs.map((d, idx) => {
+                                // Extract file name from fileUrl
+                                const fileName = decodeURIComponent(d.fileUrl.split("/").pop() || "unknown");
+                                return (
+                                    <li key={idx} className="flex items-center space-x-2">
+                                        <span className="text-gray-700">{fileName}</span>
+                                        <button
+                                            onClick={() => handleDownloadWorkAuth(d)}
+                                            className="text-blue-600 hover:underline transition-colors"
+                                        >
+                                            Download
+                                        </button>
+                                        <span className="text-sm text-gray-500">({d.status})</span>
+                                        {d.hrFeedback && d.status === "REJECTED" && (
+                                            <span className="text-sm text-red-500 ml-2">
+                                                {d.hrFeedback}
+                                            </span>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                ))}
+            </SectionCard>
+        );
+    };
 
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-gray-100">
-                <div className="loader ease-linear rounded-full border-4 border-gray-300 border-t-blue-500 h-12 w-12 animate-spin"></div>
+                <div className="loader ease-linear rounded-full border-4 border-gray-300 border-t-blue-500 h-16 w-16 animate-spin"></div>
             </div>
         );
     }
@@ -798,31 +878,46 @@ const ProfilePage = () => {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-            <div className="w-full max-w-3xl p-6 bg-white rounded-lg shadow-lg">
-                <h2 className="text-3xl font-bold text-center text-blue-700 mb-6">
-                    Employee Profile
-                </h2>
-                {error && (
-                    <p className="text-red-600 text-center mb-4">{error}</p>
-                )}
+        <div className="min-h-screen bg-gray-50 py-10">
+            <div className="container mx-auto px-4">
+                <div className="bg-white rounded-2xl shadow-lg p-8">
+                    <h2 className="text-3xl font-bold text-center text-blue-700 mb-8">
+                        Employee Profile
+                    </h2>
+                    {error && (
+                        <p className="text-red-600 text-center mb-6">{error}</p>
+                    )}
 
-                {/* Sections */}
-                {renderNameSection()}
-                {renderAddressSection()}
-                {renderContactSection()}
-                {renderEmploymentSection()}
-                {renderEmergencySection()}
-                {renderDocumentsSection()}
+                    {/* 1) Name */}
+                    {renderNameSection()}
 
-                {/* Footer navigation */}
-                <div className="flex justify-end mt-6">
-                    <button
-                        className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                        onClick={() => navigate("/home")}
-                    >
-                        Back to Home
-                    </button>
+                    {/* 2) Address */}
+                    {renderAddressSection()}
+
+                    {/* 3) Contact Info */}
+                    {renderContactSection()}
+
+                    {/* 4) Employment & Visa */}
+                    {renderEmploymentSection()}
+
+                    {/* 5) Emergency Contact */}
+                    {renderEmergencySection()}
+
+                    {/* 6) Final documents (from application-service) */}
+                    {renderDocumentsSection()}
+
+                    {/* 7) Work Authorization (from employee-service) */}
+                    {renderWorkAuthorizationSection()}
+
+                    {/* Footer navigation */}
+                    <div className="flex justify-end mt-8">
+                        <button
+                            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
+                            onClick={() => navigate("/home")}
+                        >
+                            Back to Home
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
