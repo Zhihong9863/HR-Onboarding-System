@@ -4,6 +4,7 @@ import com.hr.employeeservice.client.DigitalDocumentClient;
 import com.hr.employeeservice.domain.Employee;
 import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
 import com.hr.employeeservice.dto.DigitalDocumentDTO;
+import com.hr.employeeservice.dto.EmployeeVisaDTO;
 import com.hr.employeeservice.dto.TempFileDTO;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import com.hr.employeeservice.service.EmployeeService;
@@ -13,6 +14,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -51,11 +57,28 @@ public class EmployeeController {
         return employeeRepository.save(employee);
     }
 
-    @Operation(summary = "Get all employees", description = "Fetches a list of all employees.")
-    @ApiResponse(responseCode = "200", description = "List of employees returned")
     @GetMapping("/all")
-    public List<Employee> getAllEmployees() {
-        return employeeRepository.findAll();
+    public Object getAllEmployees(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(defaultValue = "lastName,asc") String sort) {
+
+        Sort sorting = parseSort(sort);
+
+        if (page != null && size != null) {
+            Pageable pageable = PageRequest.of(page, size, sorting);
+            return employeeRepository.findAll(pageable);
+        } else {
+            return employeeRepository.findAll(sorting);
+        }
+    }
+
+    private Sort parseSort(String sortParam) {
+        String[] params = sortParam.split(",");
+        if (params.length < 2) {
+            return Sort.by(Sort.Direction.ASC, sortParam);
+        }
+        return Sort.by(Sort.Direction.fromString(params[1]), params[0]);
     }
 
     /**
@@ -310,6 +333,12 @@ public class EmployeeController {
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Error listing temp files: " + e.getMessage());
         }
+    }
+
+    //HR get employees who has vaild visa
+    @GetMapping("/eligible-visas")
+    public List<EmployeeVisaDTO> getEligibleEmployees() {
+        return employeeService.getEligibleEmployees();
     }
 
     /**

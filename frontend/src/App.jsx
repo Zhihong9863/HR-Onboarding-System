@@ -7,7 +7,6 @@ import RegistrationPage from "./Pages/RegistrationPage";
 import Housing from "./Pages/Housing";
 import ProfilePage from "./Pages/ProfilePage.jsx";
 import EditProfilePage from "./Pages/EditProfilePage.jsx";
-
 import HomePageHR from "./Pages/HomePage-HR";
 import WelcomePage from "./Pages/WelcomePage";
 import OnboardingHomePage from "./Pages/OnboardingHomePage";
@@ -16,8 +15,9 @@ import HiringManagementPage from "./Pages/HiringManagementPage";
 import EmployeeProfilesPage from "./Pages/EmployeeProfilesPage";
 import HousingManagementPage from "./Pages/HousingManagementPage";
 import OnboardingDocumentsPage from "./Pages/OnboardingDocumentsPage";
+import HRPage from "./Pages/hr_housing.jsx"
+import EmployeeProfileDetailPage from "./Pages/EmployeeProfileDetailPage";
 import VisaStatusPage from "./Pages/VisaStatusPage";
-import HRPage from "./Pages/hr_housing.jsx";
 
 
 function ProtectedRoute({ element }) {
@@ -32,7 +32,6 @@ function HRRoute({ element }) {
 
 function App() {
     return (
-
         <AuthProvider>
             <Router>
                 <Navbar />
@@ -57,12 +56,12 @@ function App() {
                         <Route path="/hr/hiring" element={<HiringManagementPage />} />
                         <Route path="/hr/profiles" element={<EmployeeProfilesPage />} />
                         <Route path="/hr/housing" element={<HousingManagementPage />} />
+                        <Route path="/employee/:id" element={<EmployeeProfileDetailPage />} />
                         <Route path="*" element={<Navigate to="/home" replace />} />
                     </Routes>
                 </div>
             </Router>
         </AuthProvider>
-
     );
 }
 

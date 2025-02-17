@@ -2,6 +2,7 @@ package com.hr.employeeservice.service;
 
 import com.hr.employeeservice.domain.Employee;
 import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
+import com.hr.employeeservice.dto.EmployeeVisaDTO;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,6 +24,8 @@ public class EmployeeService {
 
   @Autowired
   private S3Service s3Service;
+
+  private static final Set<String> VALID_VISA_TYPES = Set.of("F1", "OPT", "F1/OPT", "OPT STEM", "F1/OPT STEM", "H1B");
 
 
   public Optional<Employee> getEmployeeByEmail(String email) {
@@ -145,5 +149,31 @@ public class EmployeeService {
     // Group employees by houseId
     return allEmployees.stream()
             .collect(Collectors.groupingBy(emp -> Integer.valueOf(emp.getHouseId())));
+  }
+
+  public List<EmployeeVisaDTO> getEligibleEmployees() {
+    return employeeRepository.findAll()
+            .stream()
+            .filter(emp -> emp.getVisaStatuses() != null && emp.getVisaStatuses().size() >= 5)
+            .filter(emp -> VALID_VISA_TYPES.contains(emp.getVisaStatuses().get(0))) // Visa Type Check
+            .filter(emp -> "true".equalsIgnoreCase(emp.getVisaStatuses().get(1))) // Active Flag
+            .map(emp -> {
+              // Construct Full Name
+              String fullName = emp.getFirstName() +
+                      (emp.getMiddleName() != null && !emp.getMiddleName().isEmpty() ? " " + emp.getMiddleName() : "") +
+                      " " + emp.getLastName();
+
+              // Extract Visa Type & Expiration Date
+              String visaType = emp.getVisaStatuses().get(0);
+              String endDate = emp.getVisaStatuses().get(3);
+              String startDate = emp.getVisaStatuses().get(2);
+
+              // Calculate Days Left
+              long daysLeft = EmployeeVisaDTO.calculateDaysLeft(startDate, endDate);
+
+              return new EmployeeVisaDTO(emp.getEmployeeId(), fullName, visaType, endDate, daysLeft);
+            })
+            .collect(Collectors.toList());
+
   }
 }

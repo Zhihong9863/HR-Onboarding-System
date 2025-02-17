@@ -63,7 +63,7 @@ const HRPage = () => {
 
     const fetchEmployeeNames = (employeeIds) => {
         if (employeeIds.length === 0) return;
-        fetch("http://localhost:8080/employees/names", {
+        fetch("http://localhost:8081/employees/names", {
             method: "POST",
             headers: {
                 "Authorization": `Basic ${credentials}`,
@@ -330,16 +330,22 @@ const HRPage = () => {
                                             <Panel header={<span
                                                 className="text-md font-medium text-purple-600">{employee.preferredName}</span>}
                                                    key={employee.id}>
-                                                <p><strong>Name:</strong> {employee.preferredName}</p>
+
+
+                                                <p><strong>Name:</strong><a href={`/employee/${employee.employeeId}`}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer">
+                                                    {employee.lastName} {employee.firstName}
+                                                </a></p>
                                                 <p><strong>Phone:</strong> {employee.cellPhone}</p>
                                                 <p><strong>Email:</strong> {employee.email}</p>
-                                                <p><strong>Car:</strong> TBD</p>
+                                                <p><strong>Car:</strong> {employee.car || "N/A"}</p>
                                             </Panel>
                                         ))}
                                     </Collapse>
                                     <Popconfirm title="Sure to delete?"
                                                 onConfirm={() => deleteHouse(landlord.id, house.id)}>
-                                        <Button type="danger" className="mt-2">Delete house</Button>
+                                    <Button type="danger" className="mt-2">Delete house</Button>
                                     </Popconfirm>
                                 </Panel>
                             ))}

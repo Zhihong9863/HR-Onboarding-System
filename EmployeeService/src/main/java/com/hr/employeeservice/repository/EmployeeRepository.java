@@ -1,9 +1,9 @@
 package com.hr.employeeservice.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.hr.employeeservice.domain.Employee;
-import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
 import org.springframework.data.mongodb.repository.MongoRepository;
-import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,5 +21,6 @@ public interface EmployeeRepository extends MongoRepository<Employee, String> {
   List<Employee> findByHouseIdIn(List<String> houseIds);
 
   List<Employee> findByEmployeeIdIn(List<String> employeeIds);
+  List<Employee> findByVisaStatusesContaining(String visaType);
 
 }

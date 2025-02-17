@@ -31,3 +31,9 @@ eureka:
 
 aws:
   sns: {}
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+  api-docs:
+    enabled: true
