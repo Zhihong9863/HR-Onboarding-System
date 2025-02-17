@@ -4,6 +4,7 @@ import com.hr.employeeservice.client.DigitalDocumentClient;
 import com.hr.employeeservice.domain.Employee;
 import com.hr.employeeservice.domain.EmployeeNamePhoneDTO;
 import com.hr.employeeservice.dto.DigitalDocumentDTO;
+import com.hr.employeeservice.dto.EmployeeVisaDTO;
 import com.hr.employeeservice.dto.TempFileDTO;
 import com.hr.employeeservice.repository.EmployeeRepository;
 import com.hr.employeeservice.service.EmployeeService;
@@ -332,6 +333,12 @@ public class EmployeeController {
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Error listing temp files: " + e.getMessage());
         }
+    }
+
+    //HR get employees who has vaild visa
+    @GetMapping("/eligible-visas")
+    public List<EmployeeVisaDTO> getEligibleEmployees() {
+        return employeeService.getEligibleEmployees();
     }
 
     /**

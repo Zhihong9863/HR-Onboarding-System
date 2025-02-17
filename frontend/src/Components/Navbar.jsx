@@ -57,8 +57,9 @@ const Navbar = () => {
                                 <>
                                     <NavItem to="/hr/home" icon={<FaHome />} label="Home" />
                                     <NavItem to="/hr/hiring" icon={<FaUserTie />} label="Hiring" />
-                                    <NavItem to="/hr/profiles" icon={<FaUsers />} label="Profiles" />
-                                    <NavItem to="/hr/HR_housing" icon={<FaBuilding />} label="Housing" />
+                                    <NavItem to="/hr/profiles" icon={<FaUsers />} label={"Employee Profiles"} />
+                                    <NavItem to="/visa-status" icon={<FaPassport />} label="Visa" />
+                                    <NavItem to="/hr/HR_housing" icon={<FaBuilding />} label="Housing Management " />
                                 </>
                             ) : (
 

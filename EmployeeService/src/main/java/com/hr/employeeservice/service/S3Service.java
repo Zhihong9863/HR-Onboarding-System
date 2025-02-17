@@ -161,4 +161,30 @@ public class S3Service {
       }
     }
   }
+
+
+  public String uploadVisaFile(String userId, MultipartFile file, String documentType) throws IOException {
+    // Ensure correct file name extraction
+    String fileName = file.getOriginalFilename();
+
+    // Prevent duplicate folder creation: Store under users/{userId}/
+    String fileKey = "visa-documents/" + userId + "/" + documentType + "/" + fileName;
+
+    // Upload file to S3
+    s3.putObject(
+            PutObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(fileKey) // Ensure proper path
+                    .acl(ObjectCannedACL.PRIVATE) // Keep file private
+                    .contentType(file.getContentType()) // Preserve file type
+                    .build(),
+            RequestBody.fromBytes(file.getBytes())
+    );
+
+    // Generate correct file URL
+    return "https://" + bucketName + ".s3." + "us-east-2" + ".amazonaws.com/" + fileKey;
+  }
 }
+
+
+

@@ -21,5 +21,6 @@ public interface EmployeeRepository extends MongoRepository<Employee, String> {
   List<Employee> findByHouseIdIn(List<String> houseIds);
 
   List<Employee> findByEmployeeIdIn(List<String> employeeIds);
+  List<Employee> findByVisaStatusesContaining(String visaType);
 
 }
