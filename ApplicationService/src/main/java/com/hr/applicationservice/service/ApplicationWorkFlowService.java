@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -51,5 +52,35 @@ public class ApplicationWorkFlowService {
 
     public ApplicationWorkFlow getApplication(String employeeId) {
         return appDao.findByEmployeeId(employeeId).orElse(null);
+    }
+
+    public List<ApplicationWorkFlow> getAllApplications() {
+        return appDao.findAllApplications();
+    }
+
+    @Transactional
+    public ApplicationWorkFlow updateApplicationByEmployeeId(
+            String employeeId,
+            String newStatus,
+            String newComment,
+            String newApplicationType
+    ) {
+        ApplicationWorkFlow existingApp = appDao.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new RuntimeException("Application not found for employeeId: " + employeeId));
+
+        if (newStatus != null) {
+            existingApp.setStatus(newStatus);
+        }
+
+        if (newComment != null) {
+            existingApp.setComment(newComment);
+        }
+        if (newApplicationType != null) {
+            existingApp.setApplicationType(newApplicationType);
+        }
+
+        existingApp.setLastModificationDate(LocalDateTime.now());
+
+        return appDao.save(existingApp);
     }
 }
