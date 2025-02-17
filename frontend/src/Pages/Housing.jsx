@@ -75,7 +75,7 @@ const Housing = () => {
 
     const fetchEmployeeNames = (employeeIds) => {
         if (employeeIds.length === 0) return;
-        fetch("http://localhost:8080/employees/names", {
+        fetch("http://localhost:8081/employees/names", {
             method: "POST",
             headers: {
                 "Authorization": `Basic ${credentials}`,
@@ -90,7 +90,7 @@ const Housing = () => {
 
     const fetchRoommates = async () => {
         try {
-            const res = await fetch(`http://localhost:8080/employees/roommate/${houseId}`, {
+            const res = await fetch(`http://localhost:8081/employees/roommate/${houseId}`, {
                 method: "GET",
                 headers: {
                     "Authorization": `Basic ${credentials}`,
@@ -129,7 +129,7 @@ const Housing = () => {
 
     const fetchEmployeeHouseId = async () => {
         try {
-            const res = await fetch(`http://localhost:8080/employees/${loggedInEmployeeId}`, {
+            const res = await fetch(`http://localhost:8081/employees/${loggedInEmployeeId}`, {
                 method: "GET",
                 headers: {
                     "Authorization": `Basic ${credentials}`,
