@@ -7,7 +7,7 @@ const HomePage = () => {
 
     const sections = [
         { title: "Profile", icon: <FaUser className="text-blue-500 text-4xl" />, route: "/profile/1" },
-        { title: "Visa Status Management", icon: <FaPassport className="text-green-500 text-4xl" />, route: "/visa" },
+        { title: "Visa Status Management", icon: <FaPassport className="text-green-500 text-4xl" />, route: "/visa-status" },
         { title: "Housing", icon: <FaHome className="text-yellow-500 text-4xl" />, route: "/housing" }
     ];
 
