@@ -1,6 +1,6 @@
 import {BrowserRouter as Router, Routes, Route, Navigate, useParams} from "react-router-dom";
 import Navbar from "./components/Navbar";
-import { AuthProvider, ProtectedRoute, HRRoute } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./Pages/LoginPage";
 import RegistrationPage from "./Pages/RegistrationPage";
@@ -22,7 +22,15 @@ import ApplicantProfileForHR from './Pages/ApplicantProfileForHR';
 import HRApplicationViewPage from "./Pages/HRApplicationViewPage";
 
 
+function ProtectedRoute({ element }) {
+    const { user } = useAuth();
+    return user ? element : <Navigate to="/login" />;
+}
 
+function HRRoute({ element }) {
+    const { user } = useAuth();
+    return user && user.role === "HR" ? element : <Navigate to="/home" />;
+}
 function ApplicantProfileForHRViaParams() {
     const { applicantId } = useParams();
     return <ApplicantProfileForHR applicantId={applicantId} />;
@@ -36,6 +44,7 @@ function App() {
                 <div className="container mx-auto p-4 mt-16">
                     <Routes>
                         <Route path="/" element={<WelcomePage />} />
+
 
 
                         {/* HR-Only Routes */}
@@ -65,6 +74,7 @@ function App() {
 
 
                         {/*<Route path="*" element={<Navigate to="/login" replace />} />*/}g
+
                     </Routes>
                 </div>
             </Router>
