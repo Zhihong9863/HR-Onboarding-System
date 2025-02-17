@@ -47,7 +47,7 @@ function App() {
                         <Route path="/hr/visa-status" element={<HRRoute><VisaStatusPage /></HRRoute>} />
                         <Route path="/hr/application-view/:employeeId" element={<HRRoute><HRApplicationViewPage /></HRRoute>} />
                         <Route path="/hr/applicant/:applicantId" element={<HRRoute><ApplicantProfileForHRViaParams /></HRRoute>} />
-
+                        <Route path="/employee/:id" element={<HRRoute><EmployeeProfileDetailPage /></HRRoute>} />
                         {/* Protected Routes (Logged-in users) */}
                         <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
                         <Route path="/housing" element={<ProtectedRoute><Housing /></ProtectedRoute>} />
@@ -57,14 +57,14 @@ function App() {
                         <Route path="/profile/1" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
                         <Route path="/profile/2" element={<ProtectedRoute><EditProfilePage /></ProtectedRoute>} />
                         <Route path="/visa-status" element={<ProtectedRoute><VisaStatusPage /></ProtectedRoute>} />
-                        <Route path="/employee/:id" element={<ProtectedRoute><EmployeeProfileDetailPage /></ProtectedRoute>} />
+
 
                         {/* Public Routes */}
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegistrationPage />} />
 
 
-                        <Route path="*" element={<Navigate to="/login" replace />} />
+                        {/*<Route path="*" element={<Navigate to="/login" replace />} />*/}g
                     </Routes>
                 </div>
             </Router>
