@@ -103,9 +103,7 @@ export const useAuth = () => {
 
 export const ProtectedRoute = ({ children }) => {
     const { user } = useAuth();
-    if(!user) {
-        return <Navigate to="/login" replace />;
-    }
+    if(user == null) return null;
     if(user.role === "HR") {
         return <Navigate to="/hr/home" replace />;
     }
@@ -114,9 +112,7 @@ export const ProtectedRoute = ({ children }) => {
 
 export const HRRoute = ({ children }) => {
     const { user } = useAuth();
-    if(!user) {
-        return <Navigate to="/login" replace />;
-    }
+    if(user == null) return null;
     if(user.role === "employee") {
         return <Navigate to="/home" replace />;
     }
