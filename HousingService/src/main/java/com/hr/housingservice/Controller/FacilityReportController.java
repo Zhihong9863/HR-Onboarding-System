@@ -35,4 +35,10 @@ public class FacilityReportController {
     public FacilityReport addReport(@RequestBody FacilityReport facilityReport) {
         return facilityReportService.addReport(facilityReport);
     }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Update a facility report")
+    public FacilityReport updateReport(@PathVariable int id, @RequestParam String status) {
+        return facilityReportService.updateReportOnStatus(id, status);
+    }
 }

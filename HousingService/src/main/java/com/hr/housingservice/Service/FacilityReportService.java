@@ -57,10 +57,15 @@ public class FacilityReportService {
     }
 
 
-    public FacilityReport updateReportOnStatus(FacilityReport facilityReport) {
-        FacilityReport existingReport = facilityReportDao.findById(facilityReport.getId())
-                .orElseThrow(() -> new RuntimeException("FacilityReport with id " + facilityReport.getId() + " not found."));
-        existingReport.setStatus(facilityReport.getStatus());
+    public FacilityReport updateReportOnStatus(int id,   String status) {
+        FacilityReport existingReport = facilityReportDao.findById(id)
+                .orElseThrow(() -> new RuntimeException("FacilityReport with id " + id + " not found."));
+        existingReport.setStatus(status);
         return facilityReportDao.update(existingReport);
+    }
+
+    public FacilityReport findReportById(int id) {
+        return facilityReportDao.findById(id)
+                .orElseThrow(() -> new RuntimeException("FacilityReport with id " + id + " not found."));
     }
 }

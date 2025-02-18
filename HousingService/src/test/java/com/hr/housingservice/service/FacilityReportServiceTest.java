@@ -105,7 +105,7 @@ public class FacilityReportServiceTest {
         when(facilityReportDao.update(any(FacilityReport.class))).thenReturn(updatedReport);
 
         FacilityReport result = facilityReportService.updateReportOnStatus(
-                FacilityReport.builder().id(1).status("CLOSED").build()
+               1, "CLOSED"
         );
         assertNotNull(result);
         assertEquals("CLOSED", result.getStatus());
