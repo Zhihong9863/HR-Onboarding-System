@@ -50,12 +50,20 @@ jobs:
           path: jar-files
 
       - name: List downloaded files
-        run: ls -la jar-files
+        run: |
+          echo "Listing jar-files folder structure:"
+          find jar-files -type f
 
       - name: Rename artifact to HR-Onboarding.jar
         run: |
-          # 假设 jar-files 文件夹中只有一个 jar 文件
-          mv jar-files/*.jar jar-files/HR-Onboarding.jar
+          # 使用 find 命令查找 jar 文件（假设只有一个）
+          jarfile=$(find jar-files -type f -name '*.jar' | head -n 1)
+          if [ -z "$jarfile" ]; then
+            echo "No jar file found!"
+            exit 1
+          fi
+          echo "Found jar file: $jarfile"
+          mv "$jarfile" jar-files/HR-Onboarding.jar
 
       - name: Create GitHub Release
         id: create_release
