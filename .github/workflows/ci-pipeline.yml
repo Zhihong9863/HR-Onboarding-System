@@ -5,7 +5,7 @@ permissions:
 
 on:
   push:
-    branches: [ "main"]
+    branches: [ "main" ]
     tags: [ "v*" ]
   pull_request:
     branches: [ "main", "master" ]
@@ -24,7 +24,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: 'maven'
+          cache: maven
 
       - name: Build with Maven
         run: mvn -B clean verify
@@ -47,10 +47,18 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: jar-files
-
           path: jar-files
 
+      - name: List downloaded files
+        run: ls -la jar-files
+
+      - name: Rename artifact to HR-Onboarding.jar
+        run: |
+          # 假设 jar-files 文件夹中只有一个 jar 文件
+          mv jar-files/*.jar jar-files/HR-Onboarding.jar
+
       - name: Create GitHub Release
+        id: create_release
         uses: actions/create-release@v1.1.4
         with:
           tag_name: ${{ github.ref_name }}
@@ -65,6 +73,6 @@ jobs:
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: "jar-files/*.jar"
+          file: "jar-files/HR-Onboarding.jar"
           asset_name: "HR-Onboarding.jar"
           tag: ${{ github.ref_name }}
