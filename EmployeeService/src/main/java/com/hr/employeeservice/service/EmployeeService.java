@@ -177,4 +177,10 @@ public class EmployeeService {
             .collect(Collectors.toList());
 
   }
+
+  public Employee save(Employee employee) {
+    return employeeRepository.save(employee);
+  }
+
+
 }

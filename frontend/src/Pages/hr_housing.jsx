@@ -49,8 +49,9 @@ const HRPage = () => {
 
     // ----------------- Pagination ------------------
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 2; // 每页显示多少个 Landlord，可根据需求调整
-
+    const itemsPerPage = 2;
+    const [editingStatusReportId, setEditingStatusReportId] = useState(null);
+    const [newStatus, setNewStatus] = useState("");
     const indexOfLastLandlord = currentPage * itemsPerPage;
     const indexOfFirstLandlord = indexOfLastLandlord - itemsPerPage;
     const currentLandlords = landlords.slice(indexOfFirstLandlord, indexOfLastLandlord);
@@ -103,7 +104,6 @@ const HRPage = () => {
             .then(data => {
                 setLandlords(data);
 
-                // 收集所有可能出现的 employeeId
                 const employeeIds = new Set();
                 data.forEach(landlord =>
                     landlord.houses.forEach(house => {
@@ -235,7 +235,40 @@ const HRPage = () => {
             .catch(error => console.error('Error deleting house:', error.message));
     };
 
-    // 评论相关
+    const handleStatusSave = (reportId) => {
+        fetch(`http://localhost:8080/houses/facilityreports/${reportId}?status=${newStatus}`, {
+            method: "PATCH",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Failed to update status");
+                }
+                return response.json();
+            })
+            .then((updatedReport) => {
+                setLandlords(prevLandlords =>
+                    prevLandlords.map(landlord => ({
+                        ...landlord,
+                        houses: landlord.houses.map(house => ({
+                            ...house,
+                            facilities: house.facilities.map(facility => ({
+                                ...facility,
+                                facilityReports: facility.facilityReports.map(report =>
+                                    report.id === reportId ? { ...report, status: updatedReport.status } : report
+                                )
+                            }))
+                        }))
+                    }))
+                );
+                setEditingStatusReportId(null);
+            })
+            .catch(error => console.error("Error updating status:", error));
+    };
+
     const openCommentModal = (reportId, existingComment = "", commentId = null) => {
         setSelectedReportId(reportId);
         setCommentText(existingComment);
@@ -431,6 +464,42 @@ const HRPage = () => {
                                                                                                 {employeeNames[report.employeeId] ||
                                                                                                     report.employeeId}
                                                                                             </p>
+
+                                                                                            {editingStatusReportId === report.id ? (
+                                                                                                <div className="mt-2">
+                                                                                                    <select
+                                                                                                        value={newStatus}
+                                                                                                        onChange={(e) => setNewStatus(e.target.value)}
+                                                                                                        className="border border-gray-300 p-1 rounded mr-2"
+                                                                                                    >
+                                                                                                        <option value="Open">Open</option>
+                                                                                                        <option value="In Progress">In Progress</option>
+                                                                                                        <option value="Closed">Closed</option>
+                                                                                                    </select>
+                                                                                                    <button
+                                                                                                        onClick={() => handleStatusSave(report.id)}
+                                                                                                        className="bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded"
+                                                                                                    >
+                                                                                                        Save
+                                                                                                    </button>
+                                                                                                    <button
+                                                                                                        onClick={() => setEditingStatusReportId(null)}
+                                                                                                        className="ml-2 text-xs text-gray-600 hover:underline"
+                                                                                                    >
+                                                                                                        Cancel
+                                                                                                    </button>
+                                                                                                </div>
+                                                                                            ) : (
+                                                                                                <button
+                                                                                                    onClick={() => {
+                                                                                                        setEditingStatusReportId(report.id);
+                                                                                                        setNewStatus(report.status);
+                                                                                                    }}
+                                                                                                    className="mt-2 bg-yellow-100 hover:bg-yellow-200 text-yellow-800 text-xs px-2 py-1 rounded border border-yellow-300"
+                                                                                                >
+                                                                                                    Edit Status
+                                                                                                </button>
+                                                                                            )}
                                                                                             <div className="mt-2">
                                                                                                 <h6 className="font-medium text-blue-600">
                                                                                                     Comments
@@ -681,7 +750,6 @@ const HRPage = () => {
                 </div>
             )}
 
-            {/* 评论弹窗 */}
             {isCommentModalVisible && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
                     <div className="bg-white border border-gray-300 rounded-lg shadow-2xl p-6 w-96">
@@ -713,7 +781,6 @@ const HRPage = () => {
                 </div>
             )}
 
-            {/* 添加设施弹窗 */}
             {isFacilityModalVisible && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
                     <div className="bg-white border border-gray-300 rounded-lg shadow-2xl p-6 w-96">
