@@ -1,6 +1,8 @@
 import {BrowserRouter as Router, Routes, Route, Navigate, useParams} from "react-router-dom";
 import Navbar from "./components/Navbar";
-import { AuthProvider, ProtectedRoute, HRRoute } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
+import { HRRoute } from "./routes/HRRoute";
+import { EmployeeRoute } from "./routes/EmployeeRoute";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./Pages/LoginPage";
 import RegistrationPage from "./Pages/RegistrationPage";
@@ -20,6 +22,7 @@ import EmployeeProfileDetailPage from "./Pages/EmployeeProfileDetailPage";
 import VisaStatusPage from "./Pages/VisaStatusPage";
 import ApplicantProfileForHR from './Pages/ApplicantProfileForHR';
 import HRApplicationViewPage from "./Pages/HRApplicationViewPage";
+import {useEffect} from "react";
 
 
 
@@ -28,7 +31,17 @@ function ApplicantProfileForHRViaParams() {
     return <ApplicantProfileForHR applicantId={applicantId} />;
 }
 
+
 function App() {
+    useEffect(() => {
+        const handleBeforeUnload = () => {
+            localStorage.removeItem("jwt");
+        };
+        window.addEventListener("beforeunload", handleBeforeUnload);
+        return () => {
+            window.removeEventListener("beforeunload", handleBeforeUnload);
+        };
+    }, []);
     return (
         <AuthProvider>
             <Router>
@@ -49,14 +62,14 @@ function App() {
                         <Route path="/hr/applicant/:applicantId" element={<HRRoute><ApplicantProfileForHRViaParams /></HRRoute>} />
                         <Route path="/employee/:id" element={<HRRoute><EmployeeProfileDetailPage /></HRRoute>} />
                         {/* Protected Routes (Logged-in users) */}
-                        <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
-                        <Route path="/housing" element={<ProtectedRoute><Housing /></ProtectedRoute>} />
-                        <Route path="/onboarding" element={<ProtectedRoute><OnboardingHomePage /></ProtectedRoute>} />
-                        <Route path="/onboarding/form" element={<ProtectedRoute><OnboardingFormPage /></ProtectedRoute>} />
-                        <Route path="/onboarding/documents" element={<ProtectedRoute><OnboardingDocumentsPage /></ProtectedRoute>} />
-                        <Route path="/profile/1" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-                        <Route path="/profile/2" element={<ProtectedRoute><EditProfilePage /></ProtectedRoute>} />
-                        <Route path="/visa-status" element={<ProtectedRoute><VisaStatusPage /></ProtectedRoute>} />
+                        <Route path="/home" element={<EmployeeRoute><HomePage /></EmployeeRoute>} />
+                        <Route path="/housing" element={<EmployeeRoute><Housing /></EmployeeRoute>} />
+                        <Route path="/onboarding" element={<EmployeeRoute><OnboardingHomePage /></EmployeeRoute>} />
+                        <Route path="/onboarding/form" element={<EmployeeRoute><OnboardingFormPage /></EmployeeRoute>} />
+                        <Route path="/onboarding/documents" element={<EmployeeRoute><OnboardingDocumentsPage /></EmployeeRoute>} />
+                        <Route path="/profile/1" element={<EmployeeRoute><ProfilePage /></EmployeeRoute>} />
+                        <Route path="/profile/2" element={<EmployeeRoute><EditProfilePage /></EmployeeRoute>} />
+                        <Route path="/visa-status" element={<EmployeeRoute><VisaStatusPage /></EmployeeRoute>} />
 
 
                         {/* Public Routes */}
