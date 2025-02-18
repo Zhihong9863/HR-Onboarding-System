@@ -9,7 +9,7 @@ function HRHomePage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const employeesPerPage = 5;
+    const employeesPerPage = 1;
 
     // Ensure only HR users can access this page
     useEffect(() => {
@@ -102,7 +102,7 @@ function HRHomePage() {
                      </thead>
                      <tbody>
                      {currentEmployees.map((employee) => (
-                         <tr key={employee.employeeId}>
+                         <tr className="text-center" key={employee.employeeId}>
                              <td className="border p-2">{employee.name}</td>
                              <td className="border p-2">{employee.visaType}</td>
                              <td className="border p-2">{employee.expirationDate}</td>

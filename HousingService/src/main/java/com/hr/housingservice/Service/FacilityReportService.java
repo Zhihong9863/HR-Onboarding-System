@@ -13,8 +13,12 @@ import java.util.stream.Collectors;
 @Service
 public class FacilityReportService {
 
+
+    private final FacilityReportDao facilityReportDao;
     @Autowired
-    private FacilityReportDao facilityReportDao;
+    public FacilityReportService(FacilityReportDao facilityReportDao) {
+        this.facilityReportDao = facilityReportDao;
+    }
 
     public List<FacilityReport> findAll() {
         return facilityReportDao.findAll();
@@ -23,9 +27,6 @@ public class FacilityReportService {
     public FacilityReportWithAuthor findById(int id) {
         FacilityReport facilityReport = facilityReportDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("FacilityReport with id " + id + " not found."));
-        // API calls to get author information
-        String author = "TBD";
-        String author2 = "TBD";
 
         return FacilityReportWithAuthor.builder()
                 .id(facilityReport.getId())
@@ -44,11 +45,9 @@ public class FacilityReportService {
                                         .comment(detail.getComment())
                                         .createDate(detail.getCreateDate())
                                         .lastModificationDate(detail.getLastModificationDate())
-                                        .author(author2)
                                         .build())
                                 .collect(Collectors.toList())
                 )
-                .author(author2)
                 .build();
     }
 
@@ -56,23 +55,11 @@ public class FacilityReportService {
         return facilityReportDao.save(facilityReport);
     }
 
-    public FacilityReport updateReport(FacilityReport facilityReport) {
-        return facilityReportDao.update(facilityReport);
+    public FacilityReport updateReportOnStatus(FacilityReport facilityReport) {
+        FacilityReport existingReport = facilityReportDao.findById(facilityReport.getId())
+                .orElseThrow(() -> new RuntimeException("FacilityReport with id " + facilityReport.getId() + " not found."));
+        existingReport.setStatus(facilityReport.getStatus());
+        return facilityReportDao.update(existingReport);
     }
 
-    public void deleteReportById(int id) {
-        facilityReportDao.deleteById(id);
-    }
-
-    public List<FacilityReport> getReportsByFacilityId(int facilityId) {
-        return facilityReportDao.findByFacilityId(facilityId);
-    }
-
-    public boolean reportExists(int id) {
-        return facilityReportDao.existsById(id);
-    }
-
-    public void deleteAllReports() {
-        facilityReportDao.deleteAll();
-    }
 }

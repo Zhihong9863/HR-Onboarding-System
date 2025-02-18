@@ -10,8 +10,12 @@ import java.util.Optional;
 @Service
 public class FacilityReportDetailService {
 
+
+    private final FacilityReportDetailDao facilityReportDetailDao;
     @Autowired
-    private FacilityReportDetailDao facilityReportDetailDao;
+    public FacilityReportDetailService(FacilityReportDetailDao facilityReportDetailDao) {
+        this.facilityReportDetailDao = facilityReportDetailDao;
+    }
 
     public List<FacilityReportDetail> getAllDetails() {
         return facilityReportDetailDao.findAll();

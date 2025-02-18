@@ -10,39 +10,10 @@ import java.util.Optional;
 @Service
 public class FacilityService {
 
+
+    private final FacilityDao facilityDao;
     @Autowired
-    private FacilityDao facilityDao;
-
-    public List<Facility> getAllFacilities() {
-        return facilityDao.findAll();
-    }
-
-    public Facility getFacilityById(int id) {
-        return facilityDao.findById(id)
-                .orElseThrow(() -> new RuntimeException("Facility with id " + id + " not found."));
-    }
-
-    public Facility addFacility(Facility facility) {
-        return facilityDao.save(facility);
-    }
-
-    public Facility updateFacility(Facility facility) {
-        return facilityDao.update(facility);
-    }
-
-    public void deleteFacilityById(int id) {
-        facilityDao.deleteById(id);
-    }
-
-    public List<Facility> getFacilitiesByHouseId(int houseId) {
-        return facilityDao.findByHouseId(houseId);
-    }
-
-    public boolean facilityExists(int id) {
-        return facilityDao.existsById(id);
-    }
-
-    public void deleteAllFacilities() {
-        facilityDao.deleteAll();
+    public FacilityService(FacilityDao facilityDao) {
+        this.facilityDao = facilityDao;
     }
 }

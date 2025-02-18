@@ -13,10 +13,15 @@ import java.util.stream.Collectors;
 @Service
 public class LandlordService {
 
+
+    private final LandlordDao landlordDao;
+
+    private final RestTemplate restTemplate;
     @Autowired
-    private LandlordDao landlordDao;
-    @Autowired
-    private RestTemplate restTemplate;
+    public LandlordService(LandlordDao landlordDao, RestTemplate restTemplate) {
+        this.landlordDao = landlordDao;
+        this.restTemplate = restTemplate;
+    }
 
     // add employee info to each house
     //
@@ -26,7 +31,7 @@ public class LandlordService {
         // Collect all house IDs
         List<Integer> houseIds = landlords.stream()
                 .flatMap(landlord -> landlord.getHouses().stream().map(House::getId))
-                .collect(Collectors.toList());
+                .toList();
 
         if (houseIds.isEmpty()) {
             return landlords;

@@ -16,8 +16,12 @@ import java.util.List;
 @Tag(name = "Facility Report Detail Controller", description = "API for managing facility report details")
 public class FacilityReportDetailController {
 
+
+    private final FacilityReportDetailService facilityReportDetailService;
     @Autowired
-    private FacilityReportDetailService facilityReportDetailService;
+    public FacilityReportDetailController(FacilityReportDetailService facilityReportDetailService) {
+        this.facilityReportDetailService = facilityReportDetailService;
+    }
 
     // Get all FacilityReportDetails
     @GetMapping

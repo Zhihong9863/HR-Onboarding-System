@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Collapse, List, Modal, Form, Input, Popconfirm } from 'antd';
+import {Button, Collapse, List, Modal, Form, Input, Popconfirm, Select, Spin} from 'antd';
 import { useAuth } from "../context/AuthContext";
 
 const { Panel } = Collapse;
@@ -11,6 +11,8 @@ const HRPage = () => {
     const { user } = useAuth();
     const currentEmployeeId = user?.employeeId || "defaultEmployeeId";
     console.log("currentEmployeeId:"+currentEmployeeId);
+
+    const [loading, setLoading] = useState(true);
     const [landlords, setLandlords] = useState([
         {
             id: 1,
@@ -93,6 +95,8 @@ const HRPage = () => {
     const [commentText, setCommentText] = useState("");
     const [isEdit, setIsEdit] = useState(false);
     const [selectedCommentId, setSelectedCommentId] = useState(null);
+    const [isStatusModalVisible, setIsStatusModalVisible] = useState(false);
+    const [selectedStatus, setSelectedStatus] = useState("open");
 
 
     useEffect(() => {
@@ -118,9 +122,16 @@ const HRPage = () => {
                 );
                 employeeIds.add(currentEmployeeId);
                 fetchEmployeeNames(Array.from(employeeIds));
+                setLoading(false);
             })
-            .catch(error => console.error('Error fetching landlords:', error));
+            .catch(error => {
+                console.error('Error fetching landlords:', error);
+                setLoading(false);});
     }, []);
+
+    if (loading) {
+        return <Spin size="large" className="flex justify-center items-center min-h-screen" />;
+    }
 
     const addLandlord = () => {
         setLandlords([...landlords, { id: Date.now(), ...newLandlord }]);
@@ -129,6 +140,8 @@ const HRPage = () => {
         form.resetFields();
     };
 
+
+
     const openCommentModal = (reportId, existingComment = "", commentId = null) => {
         setSelectedReportId(reportId);
         setCommentText(existingComment);
@@ -136,6 +149,11 @@ const HRPage = () => {
         setSelectedCommentId(commentId);
         setIsCommentModalVisible(true);
     };
+
+    const   open = () => {
+
+        setIsCommentModalVisible(true);
+    }
 
     const addHouse = () => {
         if (selectedLandlordId !== null) {
@@ -241,21 +259,55 @@ const HRPage = () => {
             .catch(error => console.error('Error submitting comment:', error));
     };
 
+    const editStatus = () => {
+        if (!selectedReportId || !selectedStatus) return;
 
-    const addFacility = () => {
-        if (selectedHouseId !== null) {
-            setLandlords(prevLandlords => prevLandlords.map(landlord => ({
-                ...landlord,
-                houses: landlord.houses.map(house =>
-                    house.id === selectedHouseId
-                        ? { ...house, facilities: [...house.facilities, { id: Date.now(), ...newFacility }] }
-                        : house
-                )
-            })));
-            setIsFacilityModalVisible(false);
-            setNewFacility({ type: '', description: '', quantity: 1 });
-        }
-    };
+        fetch(`http://localhost:8080/houses/facility-reports`, {
+            method: "PATCH",
+            headers: {
+                "Authorization": `Basic ${credentials}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ id: selectedReportId, status: selectedStatus })
+        })
+            .then(response => response.json())
+            .then(() => {
+                setIsStatusModalVisible(false);
+                setSelectedReportId(null);
+                setLandlords(prevLandlords => prevLandlords.map(landlord => ({
+                    ...landlord,
+                    houses: landlord.houses.map(house => ({
+                        ...house,
+                        facilities: house.facilities.map(facility => ({
+                            ...facility,
+                            facilityReports: facility.facilityReports.map(report => {
+                                if (report.id === selectedReportId) {
+                                    return { ...report, status: selectedStatus };
+                                }
+                                return report;
+                            })
+                        }))
+                    }))
+                })));
+            })
+            .catch(error => console.error('Error updating status:', error));
+    }
+
+    //
+    // const addFacility = () => {
+    //     if (selectedHouseId !== null) {
+    //         setLandlords(prevLandlords => prevLandlords.map(landlord => ({
+    //             ...landlord,
+    //             houses: landlord.houses.map(house =>
+    //                 house.id === selectedHouseId
+    //                     ? { ...house, facilities: [...house.facilities, { id: Date.now(), ...newFacility }] }
+    //                     : house
+    //             )
+    //         })));
+    //         setIsFacilityModalVisible(false);
+    //         setNewFacility({ type: '', description: '', quantity: 1 });
+    //     }
+    // };
 
     return (
         <div className="p-6 bg-gray-100 min-h-screen">
@@ -302,6 +354,9 @@ const HRPage = () => {
                                                             <p><strong>Status:</strong> {report.status}</p>
                                                             <p><strong>Date:</strong> {new Date(report.createDate).toLocaleString()}</p>
                                                             <p><strong>Who:</strong> {employeeNames[report.employeeId] || report.employeeId}</p>
+
+
+                                                            <Button onClick={() => {setIsStatusModalVisible(true);setSelectedReportId(report.id)}}>Edit status</Button>
                                                             <h5 className="text-lg font-semibold mt-4">Comments</h5>
                                                             <Button onClick={() => openCommentModal(report.id)}>Add Comment</Button>
                                                             <Collapse className="bg-gray-50 rounded">
@@ -404,17 +459,28 @@ const HRPage = () => {
                     </Form.Item>
                 </Form>
             </Modal>
-            <Modal title="Add New facility" visible={isFacilityModalVisible} onOk={addFacility} onCancel={() => setIsFacilityModalVisible(false)}>
-                <Form layout="vertical" form={facilityForm}>
-                    <Form.Item label="Type" name="type">
-                        <Input onChange={(e) => setNewFacility({ ...newFacility, type: e.target.value })} />
+            {/*<Modal title="Add New facility" visible={isFacilityModalVisible} onOk={addFacility} onCancel={() => setIsFacilityModalVisible(false)}>*/}
+            {/*    <Form layout="vertical" form={facilityForm}>*/}
+            {/*        <Form.Item label="Type" name="type">*/}
+            {/*            <Input onChange={(e) => setNewFacility({ ...newFacility, type: e.target.value })} />*/}
+            {/*        </Form.Item>*/}
+            {/*        <Form.Item label="Description" name="description">*/}
+            {/*            <Input onChange={(e) => setNewFacility({ ...newFacility, description: e.target.value })} />*/}
+            {/*        </Form.Item>*/}
+            {/*        <Form.Item label="Quantity" name="quantity">*/}
+            {/*            <Input type="number" onChange={(e) => setNewFacility({ ...newFacility, quantity: e.target.value })} />*/}
+            {/*       </Form.Item>*/}
+            {/*    </Form>*/}
+            {/*</Modal>*/}
+            <Modal title="Edit Status" visible={isStatusModalVisible} onOk={editStatus} onCancel={() => setIsStatusModalVisible(false)}>
+                <Form layout="vertical">
+                    <Form.Item label="Select Status">
+                        <Select value={selectedStatus} onChange={setSelectedStatus}>
+                            <Option value="open">Open</Option>
+                            <Option value="in progressing">In Progressing</Option>
+                            <Option value="done">Done</Option>
+                        </Select>
                     </Form.Item>
-                    <Form.Item label="Description" name="description">
-                        <Input onChange={(e) => setNewFacility({ ...newFacility, description: e.target.value })} />
-                    </Form.Item>
-                    <Form.Item label="Quantity" name="quantity">
-                        <Input type="number" onChange={(e) => setNewFacility({ ...newFacility, quantity: e.target.value })} />
-                   </Form.Item>
                 </Form>
             </Modal>
         </div>

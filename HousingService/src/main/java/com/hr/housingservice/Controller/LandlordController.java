@@ -14,8 +14,11 @@ import java.util.List;
 @Tag(name = "landlord Controller", description = "API for managing landlord")
 public class LandlordController {
 
+    private final LandlordService landlordService;
     @Autowired
-    private LandlordService landlordService;
+    public LandlordController(LandlordService landlordService) {
+        this.landlordService = landlordService;
+    }
 
     @GetMapping
     public List<Landlord> getAllLandlords() {

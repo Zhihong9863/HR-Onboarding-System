@@ -371,4 +371,12 @@ public class EmployeeController {
     public ResponseEntity<?> logout() {
         return ResponseEntity.ok("Logout successful.");
     }
+
+    @PatchMapping("/{employeeId}/updateHouseId")
+    public ResponseEntity<?> updateNameAndPhone(@PathVariable String employeeId,
+                                                @RequestBody String id) {
+        Employee updated = employeeService.updateHouseId(employeeId, id);
+        return ResponseEntity.ok(updated);
+    }
+
 }

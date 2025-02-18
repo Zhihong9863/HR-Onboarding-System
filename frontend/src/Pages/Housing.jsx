@@ -149,7 +149,7 @@ const Housing = () => {
             return;
         }
         try {
-            const res = await fetch("http://localhost:8080/houses/facilityreports", {
+            const res = await fetch("http://localhost:8080/houses/facility-reports", {
                 method: "POST",
                 headers: {
                     "Authorization": `Basic ${credentials}`,

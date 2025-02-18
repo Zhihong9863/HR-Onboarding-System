@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,22 +17,18 @@ import java.util.Map;
 @RequestMapping("/houses")
 @Tag(name = "house Controller", description = "API for managing house")
 public class HouseController {
+
+    private final HouseService houseService;
+    private final LandlordService landlordService;
     @Autowired
-    private HouseService houseService;
-    @Autowired
-    private LandlordService landlordService;
+    public HouseController(HouseService houseService, LandlordService landlordService) {
+        this.houseService = houseService;
+        this.landlordService = landlordService;
+    }
 
     @GetMapping("/{id}")
     public House getHouse(@PathVariable int id) {
         return houseService.getHouseById(id);
-    }
-
-    @GetMapping("{id}/roommate")
-    public List<List<String>> getRoommate(@PathVariable int id) {
-        // call employee api to check.
-
-        //given house id, get all employee with same house id.
-        return new ArrayList<>();
     }
 
     @PostMapping
@@ -62,5 +57,8 @@ public class HouseController {
         return ResponseEntity.ok(response);
     }
 
-
+    @GetMapping("/available")
+    public List<Integer> getAvailableHouses() {
+        return houseService.getNotFullHouseIds();
+    }
 }

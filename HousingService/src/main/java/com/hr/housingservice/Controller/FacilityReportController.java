@@ -11,12 +11,17 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/houses/facilityreports")
+@RequestMapping("/houses/facility-reports")
 @Tag(name = "Facility Report Controller", description = "API for managing facility reports")
 public class FacilityReportController {
 
+
+    private final FacilityReportService facilityReportService;
     @Autowired
-    private FacilityReportService facilityReportService;
+    public FacilityReportController(FacilityReportService facilityReportService) {
+        this.facilityReportService = facilityReportService;
+    }
+
 
     @GetMapping
     @Operation(summary = "Get all facility reports")
@@ -34,5 +39,11 @@ public class FacilityReportController {
     @Operation(summary = "Add a new facility report")
     public FacilityReport addReport(@RequestBody FacilityReport facilityReport) {
         return facilityReportService.addReport(facilityReport);
+    }
+
+    @PatchMapping()
+    @Operation(summary = "Update a facility report")
+    public FacilityReport updateReportOnStatus(@RequestBody FacilityReport facilityReport) {
+        return facilityReportService.updateReportOnStatus(facilityReport);
     }
 }
