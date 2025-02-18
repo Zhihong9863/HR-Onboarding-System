@@ -19,4 +19,9 @@ public interface VisaStatusClient {
     VisaDocumentDTO updateVisaDocumentStatus(@PathVariable("userId") String userId,
                                              @PathVariable("documentType") String documentType,
                                              @RequestBody Map<String, String> payload);
+
+
+    @PutMapping("/employees")
+    Object updateEmployeeHouse(@RequestParam("employeeId") String employeeId,
+                               @RequestParam("houseId") Integer houseId);
 }
