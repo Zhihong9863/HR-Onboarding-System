@@ -1,6 +1,7 @@
 package com.hr.emailservice.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hr.emailservice.dto.RejectionEmailMessage;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
@@ -35,6 +36,7 @@ public class RabbitMQConfig {
         Map<String, Class<?>> idClassMapping = new HashMap<>();
         idClassMapping.put("com.hr.authenticationserver.dto.RegistrationEmailMessage",
                 com.hr.emailservice.dto.RegistrationEmailMessage.class);
+        idClassMapping.put("com.hr.authenticationserver.dto.RejectionEmailMessage", RejectionEmailMessage.class);
         classMapper.setIdClassMapping(idClassMapping);
         classMapper.setTrustedPackages("*");
 

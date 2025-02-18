@@ -44,7 +44,9 @@ spring:
     registration:
       email:
         queue: registration.email.queue
-
+    rejection:
+      email:
+        queue: rejection.email.queue
 aws:
   cognito:
     userPoolId: us-east-2_XG3MqNWlg

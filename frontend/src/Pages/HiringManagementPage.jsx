@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import {useNavigate} from "react-router-dom";
 
 function HiringManagementPage() {
     const { user } = useAuth();
-
+    const navigate = useNavigate();
     const [tokenMessage, setTokenMessage] = useState("");
 
     const [pendingList, setPendingList] = useState([]);
@@ -105,10 +106,11 @@ function HiringManagementPage() {
         }
     };
 
-    // "View Application" => open new tab
+    // "View Application"
     const handleViewApplication = (employeeId) => {
         // Open a new tab for the route /hr/application-view/:employeeId
-        window.open(`/hr/application-view/${employeeId}`, "_blank");
+        //window.open(`/hr/application-view/${employeeId}`);
+        navigate(`/hr/application-view/${employeeId}`);
     };
 
     // Generate registration token

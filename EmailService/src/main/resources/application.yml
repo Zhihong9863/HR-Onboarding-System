@@ -21,6 +21,9 @@ spring:
     registration:
       email:
         queue: registration.email.queue
+    rejection:
+      email:
+        queue: rejection.email.queue
 
 eureka:
   client:

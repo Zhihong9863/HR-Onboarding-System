@@ -13,26 +13,36 @@ const OnboardingHomePage = () => {
     const employeeId = user?.employeeId;
 
     // ------------------- Load the current user's application -------------------
-    useEffect(() => {
-        if (!employeeId) {
-            setLoading(false);
-            return;
-        }
-        axios
-            .get(`http://localhost:8082/applications/employee/${employeeId}`, {
+    const fetchAllData = async () => {
+        setLoading(true);
+        let newApplication = null;
+        try {
+            // 1) Onboarding application from application-service
+            const appRes = await axios.get(`http://localhost:8082/applications/employee/${employeeId}`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
-            })
-            .then((res) => setApplication(res.data))
-            .catch((err) => {
+            });
+            newApplication = appRes.data;
 
-                if (err.response && err.response.status === 404) {
-                    setApplication(null);
-                } else {
-                    console.error("Error fetching application:", err);
-                    setError("Failed to load application");
-                }
-            })
-            .finally(() => setLoading(false));
+            setApplication(newApplication);
+        } catch (err) {
+            if (err.response && err.response.status === 404) {
+                setApplication(null);
+            } else {
+                console.error("Error fetching application:", err);
+                setError("Failed to load application");
+            }
+        } finally {
+            setLoading(false);
+        }
+        return newApplication;
+    };
+
+    useEffect(() => {
+        if (employeeId) {
+            fetchAllData();
+        } else {
+            setLoading(false);
+        }
     }, [employeeId]);
 
     if (loading) {
@@ -52,11 +62,18 @@ const OnboardingHomePage = () => {
     }
 
     const handleStartApplication = () => {
-
         navigate("/onboarding/form");
     };
 
-    // ------------------- No application record=>Display 'No record' UI -------------------
+    // ------------------- Refresh button logic -------------------
+    const handleRefresh = async () => {
+        const newAppData = await fetchAllData();
+        if (newAppData && newAppData.status === "APPROVED") {
+            navigate("/home");
+        }
+    };
+
+    // ------------------- No application record => Display 'No record' UI -------------------
     if (!application) {
         return (
             <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
@@ -74,12 +91,12 @@ const OnboardingHomePage = () => {
         );
     }
 
-    // ------------------- Otherwise, there are records=>render based on status -------------------
+    // ------------------- Otherwise, render based on status -------------------
     const { status, comment } = application;
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
-            <div className="bg-white w-full max-w-md p-6 rounded shadow-md text-center">
+        <div className="min-h-screen bg-gray-50 p-6 flex flex-col items-center justify-center">
+            <div className="bg-white w-full max-w-md p-6 rounded shadow-md text-center mb-4">
                 {status === "DRAFT" && (
                     <>
                         <h2 className="text-2xl font-bold mb-4 text-orange-600">
@@ -151,6 +168,13 @@ const OnboardingHomePage = () => {
                     </>
                 )}
             </div>
+            {/* refresh */}
+            <button
+                onClick={handleRefresh}
+                className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+            >
+                Refresh Status
+            </button>
         </div>
     );
 };

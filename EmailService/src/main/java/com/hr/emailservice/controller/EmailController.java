@@ -12,9 +12,11 @@ public class EmailController {
 
     private final EmailService emailService;
 
-    @PostMapping("/send")
-    public String sendEmail(@RequestBody EmailRequest emailRequest) {
-        emailService.sendEmail(emailRequest.getFrom(), emailRequest.getSubject(), emailRequest.getBody());
-        return "Email sent successfully";
-    }
+//    @PostMapping("/send")
+//    public String sendEmail(@RequestBody EmailRequest emailRequest) {
+//        emailService.sendEmail(emailRequest.getFrom(), emailRequest.getSubject(), emailRequest.getBody());
+//        return "Email sent successfully";
+//    }
+
+
 }

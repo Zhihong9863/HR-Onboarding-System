@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 function HRApplicationViewPage() {
     const { employeeId } = useParams();
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
+    const navigate = useNavigate();
     // Overall application
     const [application, setApplication] = useState(null);
     const [appComment, setAppComment] = useState(""); // For Approve/Reject comment
@@ -92,21 +92,86 @@ function HRApplicationViewPage() {
     }, [employeeId]);
 
     // ---------- Application Approve / Reject ----------
+    const sendApprovalEmail = async (subject, email, reason) => {
+        try {
+            const formData = new FormData();
+            formData.append("subject", subject);
+            formData.append("email", email);
+            formData.append("Reason", reason);
+
+            const response = await fetch("http://localhost:8090/auth/sendRejection", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+                body: formData,
+            });
+            if (!response.ok) {
+                const txt = await response.text();
+                throw new Error(txt || `Failed to send rejection email, code: ${response.status}`);
+            }
+            console.log("Rejection email sent successfully");
+        } catch (error) {
+            console.error("Error sending rejection email:", error);
+            alert("Failed to send rejection email: " + error.message);
+        }
+    };
+
     const handleAppApprove = async () => {
-        await updateApplication("APPROVED", appComment || "Application is approved.");
+
+        const approvalComment = appComment || "Application is approved.";
+        await updateApplication("APPROVED", approvalComment);
+
+        const subject = "Your Registration Request Approved";
+        const reason = "Congratulations! Your registration request has been approved.";
+        if (employee && employee.email) {
+            await sendApprovalEmail(subject, employee.email, reason);
+        } else {
+            console.error("Employee email not found");
+        }
     };
 
     const handleAppReject = async () => {
-        if (!appComment) {
-            const reason = prompt("Please enter the reason for rejection", "Missing documents");
+        let reason = appComment;
+        if (!reason) {
+            reason = prompt("Please enter the reason for rejection", "Missing documents");
             if (!reason) {
                 alert("Rejection cancelled.");
                 return;
             }
             setAppComment(reason);
-            await updateApplication("REJECTED", reason);
+        }
+        await updateApplication("REJECTED", reason);
+        const subject = "Your Registration Request Rejected";
+        if (employee && employee.email) {
+            await sendRejectionEmail(subject, employee.email, reason);
         } else {
-            await updateApplication("REJECTED", appComment);
+            console.error("Employee email not found");
+        }
+    };
+
+    const sendRejectionEmail = async (subject, email, reason) => {
+        try {
+            const formData = new FormData();
+            formData.append("subject", subject);
+            formData.append("email", email);
+            formData.append("Reason", reason);
+
+            const response = await fetch("http://localhost:8090/auth/sendRejection", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+                body: formData,
+            });
+            if (!response.ok) {
+                const txt = await response.text();
+                throw new Error(txt || `Failed to send rejection email, code: ${response.status}`);
+            }
+            console.log("Rejection email sent successfully");
+        } catch (error) {
+            console.error("Error sending rejection email:", error);
+            alert("Failed to send rejection email: " + error.message);
         }
     };
 
@@ -259,10 +324,10 @@ function HRApplicationViewPage() {
             <div className="p-6 text-red-600">
                 <p>Error: {error}</p>
                 <button
-                    onClick={() => window.close()}
+                    onClick={() => navigate("/hr/hiring")}
                     className="mt-2 px-3 py-1 bg-gray-500 text-white rounded"
                 >
-                    Close Tab
+                    Back
                 </button>
             </div>
         );
@@ -272,10 +337,10 @@ function HRApplicationViewPage() {
             <div className="p-6 text-red-600">
                 <p>No data found for employeeId: {employeeId}</p>
                 <button
-                    onClick={() => window.close()}
+                    onClick={() => navigate("/hr/hiring")}
                     className="mt-2 px-3 py-1 bg-gray-500 text-white rounded"
                 >
-                    Close Tab
+                    Back
                 </button>
             </div>
         );
@@ -465,10 +530,10 @@ function HRApplicationViewPage() {
 
             <div className="mt-6">
                 <button
-                    onClick={() => window.close()}
+                    onClick={() => navigate("/hr/hiring")}
                     className="px-4 py-2 bg-gray-400 text-white rounded hover:bg-gray-500"
                 >
-                    Close Tab
+                    Back
                 </button>
             </div>
         </div>
