@@ -1,9 +1,13 @@
-import { Link } from "react-router-dom";
+import {Link, Navigate} from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
 
 const WelcomePage = () => {
     const [glow, setGlow] = useState(false);
-
+    const { user } = useAuth();
+    if (user) {
+        return <Navigate to="/home" replace />;
+    }
     useEffect(() => {
         const interval = setInterval(() => {
             setGlow((prev) => !prev);

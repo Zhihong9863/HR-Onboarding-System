@@ -1,5 +1,4 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import {Navigate} from "react-router-dom";
 
 const AuthContext = createContext(null);
 
@@ -52,7 +51,7 @@ export const AuthProvider = ({ children }) => {
                 if (parsed) {
                     setUser(parsed);
                 } else {
-                    // Token 过期，执行登出
+
                     console.warn("Token expired, logging out...");
                     localStorage.removeItem("jwt");
                     setUser(null);
@@ -101,20 +100,4 @@ export const useAuth = () => {
     return context;
 };
 
-export const ProtectedRoute = ({ children }) => {
-    const { user } = useAuth();
-    if(user == null) return null;
-    if(user.role === "HR") {
-        return <Navigate to="/hr/home" replace />;
-    }
-    return user && user.role === "employee"? children : <Navigate to="/login" replace />;
-};
 
-export const HRRoute = ({ children }) => {
-    const { user } = useAuth();
-    if(user == null) return null;
-    if(user.role === "employee") {
-        return <Navigate to="/home" replace />;
-    }
-    return user && user.role === "HR" ? children : <Navigate to="/login" replace />;
-};
