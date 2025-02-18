@@ -3,6 +3,9 @@ import com.hr.housingservice.Entity.*;
 import com.hr.housingservice.Dao.LandlordDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -18,12 +21,9 @@ public class LandlordService {
     @Autowired
     private RestTemplate restTemplate;
 
-    // add employee info to each house
-    //
-    public List<Landlord> findAll() {
+    public List<Landlord> findAll(String token) {
         List<Landlord> landlords = landlordDao.findAll();
 
-        // Collect all house IDs
         List<Integer> houseIds = landlords.stream()
                 .flatMap(landlord -> landlord.getHouses().stream().map(House::getId))
                 .collect(Collectors.toList());
@@ -32,22 +32,25 @@ public class LandlordService {
             return landlords;
         }
 
-        // Call batch API to fetch employees for all houses
         String url = "http://localhost:8080/employees/roommate?houseIds=" +
                 houseIds.stream().map(String::valueOf).collect(Collectors.joining(","));
 
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.set("Content-Type", "application/json");
+
+        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
         ResponseEntity<Map<Integer, List<Employee>>> response = restTemplate.exchange(
                 url,
-                org.springframework.http.HttpMethod.GET,
-                null,
+                HttpMethod.GET,
+                requestEntity,
                 new ParameterizedTypeReference<>() {}
         );
 
         Map<Integer, List<Employee>> houseEmployeesMap = Optional.ofNullable(response.getBody())
                 .orElse(Collections.emptyMap());
 
-        // Assign employees to each house
-        // Sort FacilityReport by createDate
         for (Landlord landlord : landlords) {
             for (House house : landlord.getHouses()) {
                 house.setEmployees(houseEmployeesMap.getOrDefault(house.getId(), Collections.emptyList()));
@@ -62,7 +65,6 @@ public class LandlordService {
 
         return landlords;
     }
-
 
     public Optional<Landlord> findById(Integer id) {
         return landlordDao.findById(id);

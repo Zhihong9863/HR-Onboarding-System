@@ -18,9 +18,11 @@ public class LandlordController {
     private LandlordService landlordService;
 
     @GetMapping
-    public List<Landlord> getAllLandlords() {
-        return landlordService.findAll();
+    public List<Landlord> getAllLandlords(@RequestHeader("Authorization") String authorizationHeader) {
+        String rawToken = authorizationHeader.replace("Bearer ", "");
+        return landlordService.findAll(rawToken);
     }
+
 
     @GetMapping("/{id}")
     public Landlord getLandlordById(@PathVariable Integer id) {

@@ -75,7 +75,7 @@ const HRPage = () => {
     useEffect(() => {
         fetch('http://localhost:8080/houses/landlord', {
             headers: {
-                "Authorization": `Bearer ${token}`,
+                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
                 "Content-Type": "application/json"
             }
         })
@@ -101,10 +101,10 @@ const HRPage = () => {
 
     const fetchEmployeeNames = (employeeIds) => {
         if (employeeIds.length === 0) return;
-        fetch("http://localhost:8081/employees/names", {
+        fetch("http://localhost:8080/employees/names", {
             method: "POST",
             headers: {
-                "Authorization": `Bearer ${token}`,
+                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({ ids: employeeIds })
@@ -125,7 +125,7 @@ const HRPage = () => {
             const houseWithLandlord = { ...newHouse, landlordId: selectedLandlordId };
             fetch('http://localhost:8080/houses', {
                 headers: {
-                    "Authorization": `Bearer ${token}`,
+                    "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
                     "Content-Type": "application/json"
                 },
                 method: 'POST',
@@ -153,7 +153,7 @@ const HRPage = () => {
     const deleteHouse = (landlordId, houseId) => {
         fetch(`http://localhost:8080/houses/${houseId}`, {
             headers: {
-                "Authorization": `Bearer ${token}`,
+                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
                 "Content-Type": "application/json"
             },
             method: 'DELETE'
@@ -193,7 +193,7 @@ const HRPage = () => {
         fetch(url, {
             method,
             headers: {
-                "Authorization": `Bearer ${token}`,
+                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify(requestBody)

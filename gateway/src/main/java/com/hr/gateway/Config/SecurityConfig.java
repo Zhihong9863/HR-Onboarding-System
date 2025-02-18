@@ -18,9 +18,7 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.disable())
                 .authorizeExchange(exchanges -> exchanges
-                        // 放行 swagger-ui 和 api-docs 等
                         .pathMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        // 其他请求全部放行（你可以根据实际需要调整）
                         .anyExchange().permitAll()
                 )
                 .build();
