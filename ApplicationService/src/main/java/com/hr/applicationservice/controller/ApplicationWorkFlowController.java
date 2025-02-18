@@ -1,11 +1,19 @@
 package com.hr.applicationservice.controller;
 
+import com.hr.applicationservice.client.HouseClient;
+import com.hr.applicationservice.client.VisaStatusClient;
 import com.hr.applicationservice.domain.ApplicationWorkFlow;
 import com.hr.applicationservice.dto.UpdateApplicationRequest;
 import com.hr.applicationservice.service.ApplicationWorkFlowService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -15,6 +23,12 @@ import java.util.List;
 public class ApplicationWorkFlowController {
 
     private final ApplicationWorkFlowService appService;
+    @Autowired
+    private HouseClient houseClient;
+
+    @Autowired
+    private VisaStatusClient visaStatusClient;
+
 
     // Create application record (first submission) with status DRAFT
     @PostMapping
@@ -27,10 +41,21 @@ public class ApplicationWorkFlowController {
     @PutMapping("/employee/{employeeId}")
     public ResponseEntity<?> updateApplicationByEmployeeId(
             @PathVariable String employeeId,
-            @RequestBody ApplicationWorkFlow updatedApp) {
+            @RequestBody ApplicationWorkFlow updatedApp,
+            HttpServletRequest request) {
+
         ApplicationWorkFlow result = appService.updateApplicationByEmployeeId(employeeId, updatedApp);
 
-        //mongodb
+        if ("PENDING".equals(result.getStatus())) {
+            String authHeader = request.getHeader("Authorization");
+
+            List<Integer> availableHouseIds = houseClient.getAvailableHouses(authHeader);
+
+            if (availableHouseIds != null && !availableHouseIds.isEmpty()) {
+                Integer selectedHouseId = availableHouseIds.get(0);
+                Object employeeResponse = visaStatusClient.updateEmployeeHouse(employeeId, selectedHouseId);
+            }
+        }
         return ResponseEntity.ok(result);
     }
 

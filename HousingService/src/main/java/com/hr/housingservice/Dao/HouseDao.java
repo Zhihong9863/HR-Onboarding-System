@@ -44,20 +44,16 @@ public class HouseDao {
         }
     }
 
-    public List<House> findByLandlordId(Integer landlordId) {
+    public List<Integer> findAllIds() {
         return entityManager.unwrap(Session.class)
-                .createQuery("FROM House WHERE landlord.id = :landlordId", House.class)
-                .setParameter("landlordId", landlordId)
+                .createQuery("SELECT id FROM House", Integer.class)
                 .getResultList();
     }
 
-    public boolean existsById(Integer id) {
-        return findById(id).isPresent();
-    }
-
-    public void deleteAll() {
-        entityManager.unwrap(Session.class)
-                .createQuery("DELETE FROM House")
-                .executeUpdate();
+    public List<House> findByIds(List<Integer> ids) {
+        return entityManager.unwrap(Session.class)
+                .createQuery("FROM House WHERE id IN :ids", House.class)
+                .setParameter("ids", ids)
+                .getResultList();
     }
 }

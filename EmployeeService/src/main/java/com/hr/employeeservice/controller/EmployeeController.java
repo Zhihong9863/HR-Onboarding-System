@@ -371,4 +371,17 @@ public class EmployeeController {
     public ResponseEntity<?> logout() {
         return ResponseEntity.ok("Logout successful.");
     }
+
+    @PutMapping
+    public ResponseEntity<?> updateEmployeeHouse(@RequestParam String employeeId,
+                                            @RequestParam String houseId) {
+        Optional<Employee> updatedEmployeeOpt = employeeService.getEmployeeById(employeeId);
+        if (updatedEmployeeOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Employee updatedEmployee = updatedEmployeeOpt.get();
+        updatedEmployee.setHouseId(houseId);
+        employeeService.save(updatedEmployee);
+        return ResponseEntity.ok(updatedEmployee);
+    }
 }
