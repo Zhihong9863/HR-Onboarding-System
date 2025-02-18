@@ -45,6 +45,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: jar-files
+          path: .
 
       - name: Create GitHub Release
         uses: actions/create-release@v1.1.4
@@ -64,3 +65,4 @@ jobs:
           file: "**/target/*.jar"
           asset_name: "HR-Onboarding.jar"
           tag: ${{ github.ref_name }}
+
