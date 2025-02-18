@@ -6,82 +6,104 @@ const HRPage = () => {
     const currentEmployeeId = user?.employeeId || "defaultEmployeeId";
     const token = localStorage.getItem("jwt");
 
-    const [landlords, setLandlords] = useState([
-        {
-            id: 1,
-            firstName: 'John',
-            lastName: 'Doe',
-            email: 'john.doe@example.com',
-            cellPhone: '+1-555-1111',
-            houses: [
-                {
-                    id: 1,
-                    address: '123 Main St, NY',
-                    maxOccupant: 4,
-                    currentResidents: 0,
-                    beds: 0,
-                    tables: 0,
-                    mattresses: 0,
-                    chairs: 0,
-                    employees: [],
-                    facilities: [
-                        {
-                            id: 1,
-                            type: 'Kitchen',
-                            description: 'Modern kitchen with appliances',
-                            quantity: 1,
-                            facilityReports: [
-                                {
-                                    id: 1,
-                                    title: 'Broken Sink',
-                                    description: 'The kitchen sink is leaking',
-                                    createDate: '2025-02-11T00:46:31',
-                                    status: 'Pending',
-                                    reportDetails: [
-                                        {
-                                            id: 1,
-                                            employeeId: '65a2f9d3b0e7c12345678901',
-                                            comment: 'Checked the pipes, needs replacement',
-                                            createDate: '2025-02-11T00:46:35',
-                                            createdBy: 'Alice Smith'
-                                        }
-                                    ].sort((a, b) => new Date(b.createDate) - new Date(a.createDate))
-                                }
-                            ].sort((a, b) => new Date(b.createDate) - new Date(a.createDate))
-                        }
-                    ]
-                }
-            ]
-        }
-    ]);
-
+    // ----------------- State ------------------
+    const [landlords, setLandlords] = useState([]);
     const [employeeNames, setEmployeeNames] = useState({});
+
+    // Modal States
     const [isLandlordModalVisible, setIsLandlordModalVisible] = useState(false);
     const [isHouseModalVisible, setIsHouseModalVisible] = useState(false);
     const [isFacilityModalVisible, setIsFacilityModalVisible] = useState(false);
     const [isCommentModalVisible, setIsCommentModalVisible] = useState(false);
 
+    // Selection States
     const [selectedLandlordId, setSelectedLandlordId] = useState(null);
     const [selectedHouseId, setSelectedHouseId] = useState(null);
     const [selectedReportId, setSelectedReportId] = useState(null);
     const [selectedCommentId, setSelectedCommentId] = useState(null);
     const [isEdit, setIsEdit] = useState(false);
 
-    const [newLandlord, setNewLandlord] = useState({ firstName: '', lastName: '', email: '', cellPhone: '', houses: [] });
-    const [newHouse, setNewHouse] = useState({ address: '', maxOccupant: '', beds: 0, tables: 0, mattresses: 0, chairs: 0, employees: [] });
-    const [newFacility, setNewFacility] = useState({ type: '', description: '', quantity: '' });
+    // Form States
+    const [newLandlord, setNewLandlord] = useState({
+        firstName: '',
+        lastName: '',
+        email: '',
+        cellPhone: '',
+        houses: []
+    });
+    const [newHouse, setNewHouse] = useState({
+        address: '',
+        maxOccupant: '',
+        beds: 0,
+        tables: 0,
+        mattresses: 0,
+        chairs: 0,
+        employees: []
+    });
+    const [newFacility, setNewFacility] = useState({
+        type: '',
+        description: '',
+        quantity: ''
+    });
     const [commentText, setCommentText] = useState("");
 
+    // ----------------- Pagination ------------------
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 2; // 每页显示多少个 Landlord，可根据需求调整
+
+    const indexOfLastLandlord = currentPage * itemsPerPage;
+    const indexOfFirstLandlord = indexOfLastLandlord - itemsPerPage;
+    const currentLandlords = landlords.slice(indexOfFirstLandlord, indexOfLastLandlord);
+    const totalPages = Math.ceil(landlords.length / itemsPerPage);
+
+    const goToNextPage = () => {
+        if (currentPage < totalPages) {
+            setCurrentPage(prev => prev + 1);
+        }
+    };
+    const goToPrevPage = () => {
+        if (currentPage > 1) {
+            setCurrentPage(prev => prev - 1);
+        }
+    };
+
+    // ----------------- Expand/Collapse ------------------
+    const [expandedLandlordIds, setExpandedLandlordIds] = useState([]);
+    const [expandedHouseIds, setExpandedHouseIds] = useState([]);
+
+    const toggleLandlordExpand = (landlordId) => {
+        setExpandedLandlordIds(prev => {
+            if (prev.includes(landlordId)) {
+                return prev.filter(id => id !== landlordId);
+            } else {
+                return [...prev, landlordId];
+            }
+        });
+    };
+
+    const toggleHouseExpand = (houseId) => {
+        setExpandedHouseIds(prev => {
+            if (prev.includes(houseId)) {
+                return prev.filter(id => id !== houseId);
+            } else {
+                return [...prev, houseId];
+            }
+        });
+    };
+
+    // ----------------- Data Fetching ------------------
     useEffect(() => {
         fetch('http://localhost:8080/houses/landlord', {
             headers: {
-                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
+                "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json"
             }
         })
             .then(response => response.json())
             .then(data => {
                 setLandlords(data);
+
+                // 收集所有可能出现的 employeeId
                 const employeeIds = new Set();
                 data.forEach(landlord =>
                     landlord.houses.forEach(house => {
@@ -104,7 +126,7 @@ const HRPage = () => {
         fetch("http://localhost:8080/employees/names", {
             method: "POST",
             headers: {
-                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
+                "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({ ids: employeeIds })
@@ -114,46 +136,85 @@ const HRPage = () => {
             .catch(error => console.error('Error fetching employee names:', error));
     };
 
+    // ----------------- CRUD Handlers ------------------
+
     const addLandlord = () => {
-        setLandlords([...landlords, { id: Date.now(), ...newLandlord }]);
-        setNewLandlord({ firstName: '', lastName: '', email: '', cellPhone: '', houses: [] });
-        setIsLandlordModalVisible(false);
+        fetch("http://localhost:8080/houses/landlord", {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(newLandlord)
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => {
+                        throw new Error(err.message || "Failed to add landlord");
+                    });
+                }
+                return response.json();
+            })
+            .then(createdLandlord => {
+                setLandlords([...landlords, createdLandlord]);
+                setNewLandlord({
+                    firstName: "",
+                    lastName: "",
+                    email: "",
+                    cellPhone: "",
+                    houses: []
+                });
+                setIsLandlordModalVisible(false);
+            })
+            .catch(error => console.error("Error adding landlord:", error.message));
     };
 
     const addHouse = () => {
         if (selectedLandlordId !== null) {
             const houseWithLandlord = { ...newHouse, landlordId: selectedLandlordId };
-            fetch('http://localhost:8080/houses', {
+            fetch("http://localhost:8080/houses", {
+                method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
+                    "Authorization": `Bearer ${token}`,
                     "Content-Type": "application/json"
                 },
-                method: 'POST',
                 body: JSON.stringify(houseWithLandlord)
             })
                 .then(response => {
                     if (!response.ok) {
-                        return response.json().then(err => { throw new Error(err.message || 'Failed to add house'); });
+                        return response.json().then(err => {
+                            throw new Error(err.message || "Failed to add house");
+                        });
                     }
                     return response.json();
                 })
-                .then(data => {
-                    setLandlords(prevLandlords => prevLandlords.map(landlord =>
-                        landlord.id === selectedLandlordId
-                            ? { ...landlord, houses: [...landlord.houses, data] }
-                            : landlord
-                    ));
-                    setNewHouse({ address: '', maxOccupant: '', beds: 0, tables: 0, mattresses: 0, chairs: 0, employees: [] });
+                .then(newHouseData => {
+                    setLandlords(prevLandlords =>
+                        prevLandlords.map(landlord =>
+                            landlord.id === selectedLandlordId
+                                ? { ...landlord, houses: [...landlord.houses, newHouseData] }
+                                : landlord
+                        )
+                    );
+                    setNewHouse({
+                        address: "",
+                        maxOccupant: "",
+                        beds: 0,
+                        tables: 0,
+                        mattresses: 0,
+                        chairs: 0,
+                        employees: []
+                    });
                     setIsHouseModalVisible(false);
                 })
-                .catch(error => console.error('Error adding house:', error.message));
+                .catch(error => console.error("Error adding house:", error.message));
         }
     };
 
     const deleteHouse = (landlordId, houseId) => {
         fetch(`http://localhost:8080/houses/${houseId}`, {
             headers: {
-                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
+                "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json"
             },
             method: 'DELETE'
@@ -174,6 +235,7 @@ const HRPage = () => {
             .catch(error => console.error('Error deleting house:', error.message));
     };
 
+    // 评论相关
     const openCommentModal = (reportId, existingComment = "", commentId = null) => {
         setSelectedReportId(reportId);
         setCommentText(existingComment);
@@ -193,7 +255,7 @@ const HRPage = () => {
         fetch(url, {
             method,
             headers: {
-                "Authorization": `Bearer ${localStorage.getItem("jwt")}`,
+                "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify(requestBody)
@@ -244,153 +306,297 @@ const HRPage = () => {
         }
     };
 
+    // ----------------- Rendering ------------------
     return (
-        <div className="p-6 bg-gray-100 min-h-screen">
-            <h2 className="text-2xl font-bold text-center mb-6">Landlords</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {landlords.map(landlord => (
-                    <div key={landlord.id} className="bg-white rounded-lg shadow p-4">
-                        <div className="mb-4 border-b pb-2">
-                            <h3 className="text-xl font-semibold text-blue-600">
-                                {landlord.firstName} {landlord.lastName}
-                            </h3>
-                            <p className="text-gray-600">Email: {landlord.email}</p>
-                            <p className="text-gray-600">Phone: {landlord.cellPhone}</p>
-                        </div>
-                        <div>
-                            <h4 className="text-lg font-medium text-gray-800 mb-2">Houses</h4>
-                            {landlord.houses?.map(house => (
-                                <div key={house.id} className="border rounded p-3 mb-3">
-                                    <div className="flex justify-between items-center">
-                                        <h5 className="text-lg font-semibold text-green-600">Address: {house.address}</h5>
-                                        <button
-                                            onClick={() => deleteHouse(landlord.id, house.id)}
-                                            className="text-red-500 hover:text-red-700 text-sm"
-                                        >
-                                            Delete
-                                        </button>
-                                    </div>
-                                    <div className="mt-2 text-sm text-gray-700">
-                                        <p>Residents: {house.employees?.length || 0}</p>
-                                        <p>Beds: {house.beds}</p>
-                                        <p>Mattresses: {house.mattresses}</p>
-                                        <p>Tables: {house.tables}</p>
-                                        <p>Chairs: {house.chairs}</p>
-                                    </div>
-                                    <div className="mt-3">
-                                        <h6 className="font-medium text-gray-800">Facilities</h6>
-                                        {house.facilities?.map(facility => (
-                                            <div key={facility.id} className="border rounded p-2 mt-2">
-                                                <p className="text-yellow-600 font-semibold">{facility.type}</p>
-                                                <p className="text-gray-600">Description: {facility.description}</p>
-                                                <p className="text-gray-600">Quantity: {facility.quantity}</p>
-                                                <div className="mt-2">
-                                                    <h6 className="text-red-600 font-semibold">Reports</h6>
-                                                    {facility.facilityReports?.map(report => (
-                                                        <div key={report.id} className="border-t pt-2 mt-2">
-                                                            <p className="text-red-600 font-medium">{report.title}</p>
-                                                            <p className="text-gray-600">Description: {report.description}</p>
-                                                            <p className="text-gray-600">Status: {report.status}</p>
-                                                            <p className="text-gray-600 text-xs">
-                                                                Date: {new Date(report.createDate).toLocaleString()}
-                                                            </p>
-                                                            <p className="text-gray-600">By: {employeeNames[report.employeeId] || report.employeeId}</p>
+        <div className="p-8 min-h-screen bg-gradient-to-br from-blue-50 to-white text-gray-800">
+            <h2 className="text-3xl font-extrabold text-center mb-8">Landlords</h2>
+
+            {/* Landlords Pagination + List */}
+            {currentLandlords.length === 0 && (
+                <p className="text-center text-gray-500">No Landlords found.</p>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {currentLandlords.map((landlord) => {
+                    const isLandlordExpanded = expandedLandlordIds.includes(landlord.id);
+                    return (
+                        <div
+                            key={landlord.id}
+                            className="bg-white border border-gray-200 rounded-lg shadow p-6"
+                        >
+                            {/* Landlord Info */}
+                            <div className="mb-4 border-b border-gray-300 pb-2 flex justify-between items-center">
+                                <div>
+                                    <h3 className="text-xl font-semibold text-blue-700">
+                                        {landlord.firstName} {landlord.lastName}
+                                    </h3>
+                                    <p className="text-sm text-gray-600">Email: {landlord.email}</p>
+                                    <p className="text-sm text-gray-600">Phone: {landlord.cellPhone}</p>
+                                </div>
+                                <button
+                                    onClick={() => toggleLandlordExpand(landlord.id)}
+                                    className="bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm px-3 py-1 rounded border border-blue-200"
+                                >
+                                    {isLandlordExpanded ? 'Hide Houses' : 'Show Houses'}
+                                </button>
+                            </div>
+
+                            {/* Houses (Accordion) */}
+                            {isLandlordExpanded && (
+                                <div>
+                                    <h4 className="text-lg font-medium text-gray-700 mb-2">Houses</h4>
+                                    <div className="max-h-72 overflow-y-auto pr-2">
+                                        {landlord.houses?.map((house) => {
+                                            const isHouseExpanded = expandedHouseIds.includes(house.id);
+                                            return (
+                                                <div
+                                                    key={house.id}
+                                                    className="bg-gray-50 border border-gray-200 rounded p-4 mb-4"
+                                                >
+                                                    {/* House Header */}
+                                                    <div className="flex justify-between items-center">
+                                                        <h5 className="text-md font-semibold text-green-600">
+                                                            Address: {house.address}
+                                                        </h5>
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={() => toggleHouseExpand(house.id)}
+                                                                className="bg-gray-100 hover:bg-gray-200 text-xs text-gray-700 px-2 py-1 rounded border border-gray-300"
+                                                            >
+                                                                {isHouseExpanded ? 'Hide Details' : 'Show Details'}
+                                                            </button>
+                                                            <button
+                                                                onClick={() => deleteHouse(landlord.id, house.id)}
+                                                                className="text-red-600 hover:text-red-800 text-sm"
+                                                            >
+                                                                Delete
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* House Details */}
+                                                    {isHouseExpanded && (
+                                                        <div className="mt-2 text-sm text-gray-600">
                                                             <div className="mt-2">
-                                                                <h6 className="font-medium text-purple-600">Comments</h6>
-                                                                <button
-                                                                    onClick={() => openCommentModal(report.id)}
-                                                                    className="text-blue-500 hover:underline text-sm"
-                                                                >
-                                                                    Add Comment
-                                                                </button>
-                                                                {report.reportDetails?.map(detail => (
-                                                                    <div key={detail.id} className="border rounded p-2 mt-2 bg-gray-50">
-                                                                        <p className="text-sm text-gray-700">{detail.comment}</p>
-                                                                        <p className="text-xs text-gray-500">
-                                                                            Date: {new Date(detail.createDate).toLocaleString()}
-                                                                        </p>
-                                                                        <p className="text-xs text-gray-500">
-                                                                            By: {employeeNames[detail.employeeId] || detail.employeeId}
-                                                                        </p>
-                                                                        {detail.employeeId === currentEmployeeId && (
-                                                                            <button
-                                                                                onClick={() => openCommentModal(report.id, detail.comment, detail.id)}
-                                                                                className="text-blue-500 hover:underline text-xs"
-                                                                            >
-                                                                                Edit Comment
-                                                                            </button>
-                                                                        )}
-                                                                    </div>
-                                                                ))}
+                                                                <p>Residents: {house.employees?.length || 0}</p>
+                                                                <p>Beds: {house.beds}</p>
+                                                                <p>Mattresses: {house.mattresses}</p>
+                                                                <p>Tables: {house.tables}</p>
+                                                                <p>Chairs: {house.chairs}</p>
+                                                            </div>
+
+                                                            {/* Facilities */}
+                                                            <div className="mt-3">
+                                                                <h6 className="font-medium text-blue-700">Facilities</h6>
+                                                                <div className="max-h-56 overflow-y-auto pr-2">
+                                                                    {house.facilities?.map((facility) => (
+                                                                        <div
+                                                                            key={facility.id}
+                                                                            className="bg-white border border-gray-200 rounded p-3 mt-2"
+                                                                        >
+                                                                            <p className="text-yellow-700 font-semibold">
+                                                                                {facility.type}
+                                                                            </p>
+                                                                            <p className="text-gray-600">
+                                                                                Description: {facility.description}
+                                                                            </p>
+                                                                            <p className="text-gray-600">
+                                                                                Quantity: {facility.quantity}
+                                                                            </p>
+                                                                            <div className="mt-2">
+                                                                                <h6 className="text-md font-semibold text-red-600">
+                                                                                    Reports
+                                                                                </h6>
+                                                                                <div className="max-h-48 overflow-y-auto pr-2">
+                                                                                    {facility.facilityReports?.map((report) => (
+                                                                                        <div
+                                                                                            key={report.id}
+                                                                                            className="border-t pt-2 mt-2 text-sm"
+                                                                                        >
+                                                                                            <p className="text-red-600 font-medium">
+                                                                                                {report.title}
+                                                                                            </p>
+                                                                                            <p className="text-gray-600">
+                                                                                                Description: {report.description}
+                                                                                            </p>
+                                                                                            <p className="text-gray-600">
+                                                                                                Status: {report.status}
+                                                                                            </p>
+                                                                                            <p className="text-gray-400 text-xs">
+                                                                                                Date:{' '}
+                                                                                                {new Date(report.createDate).toLocaleString()}
+                                                                                            </p>
+                                                                                            <p className="text-gray-400 text-xs">
+                                                                                                By:{' '}
+                                                                                                {employeeNames[report.employeeId] ||
+                                                                                                    report.employeeId}
+                                                                                            </p>
+                                                                                            <div className="mt-2">
+                                                                                                <h6 className="font-medium text-blue-600">
+                                                                                                    Comments
+                                                                                                </h6>
+                                                                                                <button
+                                                                                                    onClick={() => openCommentModal(report.id)}
+                                                                                                    className="text-blue-600 hover:underline text-xs"
+                                                                                                >
+                                                                                                    Add Comment
+                                                                                                </button>
+                                                                                                {report.reportDetails?.map((detail) => (
+                                                                                                    <div
+                                                                                                        key={detail.id}
+                                                                                                        className="bg-gray-100 border border-gray-300 rounded p-2 mt-2"
+                                                                                                    >
+                                                                                                        <p className="text-gray-700">
+                                                                                                            {detail.comment}
+                                                                                                        </p>
+                                                                                                        <p className="text-xs text-gray-400">
+                                                                                                            Date:{' '}
+                                                                                                            {new Date(
+                                                                                                                detail.createDate
+                                                                                                            ).toLocaleString()}
+                                                                                                        </p>
+                                                                                                        <p className="text-xs text-gray-400">
+                                                                                                            By:{' '}
+                                                                                                            {employeeNames[detail.employeeId] ||
+                                                                                                                detail.employeeId}
+                                                                                                        </p>
+                                                                                                        {detail.employeeId ===
+                                                                                                            currentEmployeeId && (
+                                                                                                                <button
+                                                                                                                    onClick={() =>
+                                                                                                                        openCommentModal(
+                                                                                                                            report.id,
+                                                                                                                            detail.comment,
+                                                                                                                            detail.id
+                                                                                                                        )
+                                                                                                                    }
+                                                                                                                    className="text-blue-600 hover:underline text-xs"
+                                                                                                                >
+                                                                                                                    Edit Comment
+                                                                                                                </button>
+                                                                                                            )}
+                                                                                                    </div>
+                                                                                                ))}
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    ))}
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                    ))}
+                                                    )}
                                                 </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
+
+                                    {/* Add House Button */}
                                     <button
                                         onClick={() => {
                                             setSelectedLandlordId(landlord.id);
                                             setIsHouseModalVisible(true);
                                         }}
-                                        className="mt-3 bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 text-sm"
+                                        className="mt-3 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded shadow text-sm"
                                     >
                                         Add House
                                     </button>
                                 </div>
-                            ))}
+                            )}
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
-            <div className="flex justify-center mt-6">
+
+            {/* Pagination Controls */}
+            <div className="flex justify-center items-center mt-6 gap-4">
+                {currentPage > 1 && (
+                    <button
+                        onClick={goToPrevPage}
+                        className="bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-4 py-2 rounded shadow"
+                    >
+                        Prev
+                    </button>
+                )}
+                <span className="text-gray-600">
+          Page {currentPage} of {totalPages}
+        </span>
+                {currentPage < totalPages && (
+                    <button
+                        onClick={goToNextPage}
+                        className="bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-4 py-2 rounded shadow"
+                    >
+                        Next
+                    </button>
+                )}
+            </div>
+
+            {/* Add Landlord Button */}
+            <div className="flex justify-center mt-8">
                 <button
                     onClick={() => setIsLandlordModalVisible(true)}
-                    className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600"
+                    className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded shadow"
                 >
                     Add Landlord
                 </button>
             </div>
 
+            {/* ----------------- Modals ----------------- */}
+
             {/* 添加房东弹窗 */}
             {isLandlordModalVisible && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-96">
-                        <h3 className="text-xl font-semibold mb-4">Add New Landlord</h3>
+                    <div className="bg-white border border-gray-300 rounded-lg shadow-2xl p-6 w-96">
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">Add New Landlord</h3>
                         <input
                             type="text"
                             placeholder="First Name"
                             value={newLandlord.firstName}
-                            onChange={(e) => setNewLandlord({ ...newLandlord, firstName: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewLandlord({ ...newLandlord, firstName: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="text"
                             placeholder="Last Name"
                             value={newLandlord.lastName}
-                            onChange={(e) => setNewLandlord({ ...newLandlord, lastName: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewLandlord({ ...newLandlord, lastName: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="email"
                             placeholder="Email"
                             value={newLandlord.email}
-                            onChange={(e) => setNewLandlord({ ...newLandlord, email: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewLandlord({ ...newLandlord, email: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="text"
                             placeholder="Cell Phone"
                             value={newLandlord.cellPhone}
-                            onChange={(e) => setNewLandlord({ ...newLandlord, cellPhone: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewLandlord({ ...newLandlord, cellPhone: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <div className="flex justify-end">
-                            <button onClick={() => setIsLandlordModalVisible(false)} className="mr-2 px-4 py-2">
+                            <button
+                                onClick={() => setIsLandlordModalVisible(false)}
+                                className="mr-2 px-4 py-2 text-gray-600 hover:text-gray-800"
+                            >
                                 Cancel
                             </button>
-                            <button onClick={addLandlord} className="bg-green-500 text-white px-4 py-2 rounded">
+                            <button
+                                onClick={addLandlord}
+                                className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded shadow"
+                            >
                                 Add
                             </button>
                         </div>
@@ -401,55 +607,73 @@ const HRPage = () => {
             {/* 添加房屋弹窗 */}
             {isHouseModalVisible && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-96">
-                        <h3 className="text-xl font-semibold mb-4">Add New House</h3>
+                    <div className="bg-white border border-gray-300 rounded-lg shadow-2xl p-6 w-96">
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">Add New House</h3>
                         <input
                             type="text"
                             placeholder="Address"
                             value={newHouse.address}
-                            onChange={(e) => setNewHouse({ ...newHouse, address: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewHouse({ ...newHouse, address: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="number"
                             placeholder="Max Occupant"
                             value={newHouse.maxOccupant}
-                            onChange={(e) => setNewHouse({ ...newHouse, maxOccupant: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewHouse({ ...newHouse, maxOccupant: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="number"
                             placeholder="Beds"
                             value={newHouse.beds}
-                            onChange={(e) => setNewHouse({ ...newHouse, beds: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewHouse({ ...newHouse, beds: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="number"
                             placeholder="Mattresses"
                             value={newHouse.mattresses}
-                            onChange={(e) => setNewHouse({ ...newHouse, mattresses: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewHouse({ ...newHouse, mattresses: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="number"
                             placeholder="Tables"
                             value={newHouse.tables}
-                            onChange={(e) => setNewHouse({ ...newHouse, tables: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewHouse({ ...newHouse, tables: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="number"
                             placeholder="Chairs"
                             value={newHouse.chairs}
-                            onChange={(e) => setNewHouse({ ...newHouse, chairs: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewHouse({ ...newHouse, chairs: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <div className="flex justify-end">
-                            <button onClick={() => setIsHouseModalVisible(false)} className="mr-2 px-4 py-2">
+                            <button
+                                onClick={() => setIsHouseModalVisible(false)}
+                                className="mr-2 px-4 py-2 text-gray-600 hover:text-gray-800"
+                            >
                                 Cancel
                             </button>
-                            <button onClick={addHouse} className="bg-blue-500 text-white px-4 py-2 rounded">
+                            <button
+                                onClick={addHouse}
+                                className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow"
+                            >
                                 Add
                             </button>
                         </div>
@@ -460,20 +684,28 @@ const HRPage = () => {
             {/* 评论弹窗 */}
             {isCommentModalVisible && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-96">
-                        <h3 className="text-xl font-semibold mb-4">{isEdit ? "Edit Comment" : "Add Comment"}</h3>
+                    <div className="bg-white border border-gray-300 rounded-lg shadow-2xl p-6 w-96">
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">
+                            {isEdit ? "Edit Comment" : "Add Comment"}
+                        </h3>
                         <textarea
                             placeholder="Comment"
                             value={commentText}
                             onChange={(e) => setCommentText(e.target.value)}
-                            className="w-full border p-2 mb-4 rounded"
+                            className="w-full border border-gray-300 bg-white p-2 mb-4 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                             rows="4"
-                        ></textarea>
+                        />
                         <div className="flex justify-end">
-                            <button onClick={() => setIsCommentModalVisible(false)} className="mr-2 px-4 py-2">
+                            <button
+                                onClick={() => setIsCommentModalVisible(false)}
+                                className="mr-2 px-4 py-2 text-gray-600 hover:text-gray-800"
+                            >
                                 Cancel
                             </button>
-                            <button onClick={handleCommentSubmit} className="bg-blue-500 text-white px-4 py-2 rounded">
+                            <button
+                                onClick={handleCommentSubmit}
+                                className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow"
+                            >
                                 {isEdit ? "Update" : "Submit"}
                             </button>
                         </div>
@@ -481,37 +713,49 @@ const HRPage = () => {
                 </div>
             )}
 
-            {/* 添加设施弹窗（可按需开启） */}
+            {/* 添加设施弹窗 */}
             {isFacilityModalVisible && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-                    <div className="bg-white rounded-lg shadow-lg p-6 w-96">
-                        <h3 className="text-xl font-semibold mb-4">Add New Facility</h3>
+                    <div className="bg-white border border-gray-300 rounded-lg shadow-2xl p-6 w-96">
+                        <h3 className="text-2xl font-bold mb-4 text-gray-800">Add New Facility</h3>
                         <input
                             type="text"
                             placeholder="Type"
                             value={newFacility.type}
-                            onChange={(e) => setNewFacility({ ...newFacility, type: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewFacility({ ...newFacility, type: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="text"
                             placeholder="Description"
                             value={newFacility.description}
-                            onChange={(e) => setNewFacility({ ...newFacility, description: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewFacility({ ...newFacility, description: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <input
                             type="number"
                             placeholder="Quantity"
                             value={newFacility.quantity}
-                            onChange={(e) => setNewFacility({ ...newFacility, quantity: e.target.value })}
-                            className="w-full border p-2 mb-2 rounded"
+                            onChange={(e) =>
+                                setNewFacility({ ...newFacility, quantity: e.target.value })
+                            }
+                            className="w-full border border-gray-300 bg-white p-2 mb-2 rounded text-gray-800 focus:outline-none focus:border-blue-400"
                         />
                         <div className="flex justify-end">
-                            <button onClick={() => setIsFacilityModalVisible(false)} className="mr-2 px-4 py-2">
+                            <button
+                                onClick={() => setIsFacilityModalVisible(false)}
+                                className="mr-2 px-4 py-2 text-gray-600 hover:text-gray-800"
+                            >
                                 Cancel
                             </button>
-                            <button onClick={addFacility} className="bg-blue-500 text-white px-4 py-2 rounded">
+                            <button
+                                onClick={addFacility}
+                                className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow"
+                            >
                                 Add
                             </button>
                         </div>
