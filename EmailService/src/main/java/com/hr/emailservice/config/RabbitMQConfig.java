@@ -54,4 +54,13 @@ public class RabbitMQConfig {
         factory.setMessageConverter(jsonMessageConverter);
         return factory;
     }
+
+    @Value("${spring.rabbitmq.rejection.email.queue}")
+    private String rejectionQueueName;
+
+    @Bean
+    public Queue rejectionEmailQueue() {
+        return new Queue(rejectionQueueName, true);
+    }
+
 }
