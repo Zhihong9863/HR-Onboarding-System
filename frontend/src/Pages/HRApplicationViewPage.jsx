@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 function HRApplicationViewPage() {
     const { employeeId } = useParams();
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
+    const navigate = useNavigate();
     // Overall application
     const [application, setApplication] = useState(null);
     const [appComment, setAppComment] = useState(""); // For Approve/Reject comment
@@ -324,10 +324,10 @@ function HRApplicationViewPage() {
             <div className="p-6 text-red-600">
                 <p>Error: {error}</p>
                 <button
-                    onClick={() => window.close()}
+                    onClick={() => navigate("/hr/hiring")}
                     className="mt-2 px-3 py-1 bg-gray-500 text-white rounded"
                 >
-                    Close Tab
+                    Back
                 </button>
             </div>
         );
@@ -337,10 +337,10 @@ function HRApplicationViewPage() {
             <div className="p-6 text-red-600">
                 <p>No data found for employeeId: {employeeId}</p>
                 <button
-                    onClick={() => window.close()}
+                    onClick={() => navigate("/hr/hiring")}
                     className="mt-2 px-3 py-1 bg-gray-500 text-white rounded"
                 >
-                    Close Tab
+                    Back
                 </button>
             </div>
         );
@@ -530,10 +530,10 @@ function HRApplicationViewPage() {
 
             <div className="mt-6">
                 <button
-                    onClick={() => window.close()}
+                    onClick={() => navigate("/hr/hiring")}
                     className="px-4 py-2 bg-gray-400 text-white rounded hover:bg-gray-500"
                 >
-                    Close Tab
+                    Back
                 </button>
             </div>
         </div>

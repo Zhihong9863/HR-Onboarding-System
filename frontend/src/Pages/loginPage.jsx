@@ -22,56 +22,52 @@ const LoginPage = () => {
         }
 
         try {
-            // 1) login
             const response = await fetch("http://localhost:8090/auth/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
             });
-
             if (!response.ok) {
                 const errMsg = await response.text();
                 throw new Error(errMsg);
             }
-
             const token = await response.text();
 
-            // 2) Analyze token to determine if it is HR
             let isHR = false;
             let employeeId = null;
             try {
                 const payload = JSON.parse(atob(token.split(".")[1]));
                 const groups = payload["cognito:groups"] || [];
                 isHR = groups.includes("HR");
-
                 employeeId = payload.sub || payload.employeeId;
             } catch (err) {
                 console.error("Failed to parse token in LoginPage", err);
             }
 
-            // 3) Call login (token)=>store JWT
-            login(token);
 
-            // 4) Role division+Application status jump
             if (isHR) {
-                // HR 直接跳 HR首页
+
+                login(token);
                 navigate("/hr/home");
             } else {
-                // Ordinary employee=>Query application status
                 if (!employeeId) {
-                    // If the employeeId cannot be resolved, you can only skip to/home first
+
+                    login(token);
                     navigate("/home");
                     return;
                 }
 
                 try {
+
                     const appRes = await axios.get(
                         `http://localhost:8082/applications/employee/${employeeId}`,
-                        {
-                            headers: { Authorization: `Bearer ${token}` },
-                        }
+                        { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
                     );
                     const status = appRes.data.status;
+                    console.log("Application status:", status);
+
+                    login(token);
+
                     if (status === "PENDING" || status === "REJECTED") {
                         navigate("/onboarding");
                     } else {
@@ -79,11 +75,11 @@ const LoginPage = () => {
                     }
                 } catch (err) {
                     if (err.response && err.response.status === 404) {
-                        // No application record=>Go directly to/home
+                        login(token);
                         navigate("/home");
                     } else {
                         console.error("Error checking application status:", err);
-                        // fallback
+                        login(token);
                         navigate("/home");
                     }
                 }
