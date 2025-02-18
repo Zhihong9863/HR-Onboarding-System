@@ -1,24 +1,33 @@
 package com.hr.housingservice.Service;
 
 import com.hr.housingservice.Dao.FacilityDao;
+import com.hr.housingservice.Entity.Employee;
 import com.hr.housingservice.Entity.Facility;
 import com.hr.housingservice.Entity.House;
 import com.hr.housingservice.Dao.HouseDao;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import org.springframework.web.client.RestTemplate;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class HouseService {
 
+    private final HouseDao houseDao;
+    private final FacilityDao facilityDao;
+    private final RestTemplate restTemplate;
+
     @Autowired
-    private HouseDao houseDao;
-    @Autowired
-    private FacilityDao facilityDao;
+    public HouseService(HouseDao houseDao, FacilityDao facilityDao, RestTemplate restTemplate) {
+        this.houseDao = houseDao;
+        this.facilityDao = facilityDao;
+        this.restTemplate = restTemplate;
+    }
 
 
     public List<House> getAllHouses() {
@@ -58,25 +67,39 @@ public class HouseService {
         return houseDao.save(updatedHouse);
     }
 
-
-
-    public House updateHouse(House house) {
-        return houseDao.update(house);
-    }
-
     public void deleteHouseById(int id) {
         houseDao.deleteById(id);
     }
 
-    public List<House> getHousesByLandlordId(int landlordId) {
-        return houseDao.findByLandlordId(landlordId);
-    }
+    public List<Integer> getNotFullHouseIds(String token) {
+        List<Integer> houseIds = houseDao.findAllIds();
+        if (houseIds.isEmpty()) {
+            return Collections.emptyList();
+        }
 
-    public boolean houseExists(int id) {
-        return houseDao.existsById(id);
-    }
+        String url = "http://localhost:8080/employees/roommate?houseIds=" +
+                houseIds.stream().map(String::valueOf).collect(Collectors.joining(","));
 
-    public void deleteAllHouses() {
-        houseDao.deleteAll();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.set("Content-Type", "application/json");
+
+        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
+        ResponseEntity<Map<Integer, List<Employee>>> response = restTemplate.exchange(
+                url,
+                org.springframework.http.HttpMethod.GET,
+                requestEntity,
+                new ParameterizedTypeReference<>() {}
+        );
+        Map<Integer, List<Employee>> houseEmployeesMap = Optional.ofNullable(response.getBody())
+                .orElse(Collections.emptyMap());
+
+        List<House> houses = houseDao.findByIds(houseIds);
+
+        return houses.stream()
+                .filter(house -> houseEmployeesMap.getOrDefault(house.getId(), Collections.emptyList()).size() < house.getMaxOccupant())
+                .map(House::getId)
+                .toList();
     }
 }

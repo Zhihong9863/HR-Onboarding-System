@@ -56,23 +56,11 @@ public class FacilityReportService {
         return facilityReportDao.save(facilityReport);
     }
 
-    public FacilityReport updateReport(FacilityReport facilityReport) {
-        return facilityReportDao.update(facilityReport);
-    }
 
-    public void deleteReportById(int id) {
-        facilityReportDao.deleteById(id);
-    }
-
-    public List<FacilityReport> getReportsByFacilityId(int facilityId) {
-        return facilityReportDao.findByFacilityId(facilityId);
-    }
-
-    public boolean reportExists(int id) {
-        return facilityReportDao.existsById(id);
-    }
-
-    public void deleteAllReports() {
-        facilityReportDao.deleteAll();
+    public FacilityReport updateReportOnStatus(FacilityReport facilityReport) {
+        FacilityReport existingReport = facilityReportDao.findById(facilityReport.getId())
+                .orElseThrow(() -> new RuntimeException("FacilityReport with id " + facilityReport.getId() + " not found."));
+        existingReport.setStatus(facilityReport.getStatus());
+        return facilityReportDao.update(existingReport);
     }
 }

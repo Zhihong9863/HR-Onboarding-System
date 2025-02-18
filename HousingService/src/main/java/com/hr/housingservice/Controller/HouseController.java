@@ -62,5 +62,9 @@ public class HouseController {
         return ResponseEntity.ok(response);
     }
 
-
+    @GetMapping("/available")
+    public List<Integer> getAvailableHouses(@RequestHeader("Authorization") String authorizationHeader) {
+        String rawToken = authorizationHeader.replace("Bearer ", "");
+        return houseService.getNotFullHouseIds(rawToken);
+    }
 }
