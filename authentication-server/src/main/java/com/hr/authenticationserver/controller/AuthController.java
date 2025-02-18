@@ -53,8 +53,8 @@ public class AuthController {
                 .orElseThrow(() -> new RuntimeException("Invalid or expired token"));
     }
     @PostMapping("/sendRejection")
-    public String sendRejectionEmail(@RequestParam String email, @RequestParam String Reason) {
-        registrationTokenService.sendRejectionEmail(email, Reason);
+    public String sendRejectionEmail(@RequestParam String subject,@RequestParam String email, @RequestParam String Reason) {
+        registrationTokenService.sendRejectionEmail(subject,email, Reason);
         System.out.println("Email sent");
         return "Rejection email sent successfully";
     }

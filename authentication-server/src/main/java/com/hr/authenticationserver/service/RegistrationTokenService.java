@@ -120,11 +120,11 @@ public class RegistrationTokenService {
         }
         return Optional.empty();
     }
-    public void sendRejectionEmail(String targetEmail, String reason) {
+    public void sendRejectionEmail(String subject ,String targetEmail, String reason) {
         RejectionEmailMessage msg = new RejectionEmailMessage();
         msg.setTo(targetEmail);
-        msg.setSubject("Registration Request Rejected");
-        msg.setBody("Dear user,\n\nYour registration request has been rejected. Reason: " + reason + "\n\nPlease contact support for further details.");
+        msg.setSubject(subject);
+        msg.setBody("Dear user,\n\nYour registration request has been "+subject+". Reason: " + reason + "\n\nPlease contact support for further details.");
         emailNotificationPublisher.publishRejectionEmail(msg);
     }
 

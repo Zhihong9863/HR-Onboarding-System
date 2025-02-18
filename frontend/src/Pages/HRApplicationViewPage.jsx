@@ -92,8 +92,43 @@ function HRApplicationViewPage() {
     }, [employeeId]);
 
     // ---------- Application Approve / Reject ----------
+    const sendApprovalEmail = async (subject, email, reason) => {
+        try {
+            const formData = new FormData();
+            formData.append("subject", subject);
+            formData.append("email", email);
+            formData.append("Reason", reason);
+
+            const response = await fetch("http://localhost:8090/auth/sendRejection", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+                body: formData,
+            });
+            if (!response.ok) {
+                const txt = await response.text();
+                throw new Error(txt || `Failed to send rejection email, code: ${response.status}`);
+            }
+            console.log("Rejection email sent successfully");
+        } catch (error) {
+            console.error("Error sending rejection email:", error);
+            alert("Failed to send rejection email: " + error.message);
+        }
+    };
+
     const handleAppApprove = async () => {
-        await updateApplication("APPROVED", appComment || "Application is approved.");
+
+        const approvalComment = appComment || "Application is approved.";
+        await updateApplication("APPROVED", approvalComment);
+
+        const subject = "Your Registration Request Approved";
+        const reason = "Congratulations! Your registration request has been approved.";
+        if (employee && employee.email) {
+            await sendApprovalEmail(subject, employee.email, reason);
+        } else {
+            console.error("Employee email not found");
+        }
     };
 
     const handleAppReject = async () => {
@@ -107,17 +142,18 @@ function HRApplicationViewPage() {
             setAppComment(reason);
         }
         await updateApplication("REJECTED", reason);
-
+        const subject = "Your Registration Request Rejected";
         if (employee && employee.email) {
-            await sendRejectionEmail(employee.email, reason);
+            await sendRejectionEmail(subject, employee.email, reason);
         } else {
             console.error("Employee email not found");
         }
     };
 
-    const sendRejectionEmail = async (email, reason) => {
+    const sendRejectionEmail = async (subject, email, reason) => {
         try {
             const formData = new FormData();
+            formData.append("subject", subject);
             formData.append("email", email);
             formData.append("Reason", reason);
 
