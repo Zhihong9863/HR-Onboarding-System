@@ -4,6 +4,7 @@ import com.hr.authenticationserver.domain.RegistrationToken;
 import com.hr.authenticationserver.domain.User;
 import com.hr.authenticationserver.dto.EmployeeRegisterRequest;
 import com.hr.authenticationserver.dto.LoginRequest;
+
 import com.hr.authenticationserver.service.AuthService;
 import com.hr.authenticationserver.service.RegistrationTokenService;
 import lombok.RequiredArgsConstructor;
@@ -50,5 +51,11 @@ public class AuthController {
     public RegistrationToken validateToken(@RequestParam String token) {
         return registrationTokenService.validateToken(token)
                 .orElseThrow(() -> new RuntimeException("Invalid or expired token"));
+    }
+    @PostMapping("/sendRejection")
+    public String sendRejectionEmail(@RequestParam String email, @RequestParam String Reason) {
+        registrationTokenService.sendRejectionEmail(email, Reason);
+        System.out.println("Email sent");
+        return "Rejection email sent successfully";
     }
 }

@@ -20,6 +20,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/auth/**", "/").permitAll()
                         .anyRequest().authenticated()
+
                 )
                 // Enable OAuth2 login (using Cognito Hosted UI, if customization is required, adjustments will be made later)
                 .oauth2Login(Customizer.withDefaults())

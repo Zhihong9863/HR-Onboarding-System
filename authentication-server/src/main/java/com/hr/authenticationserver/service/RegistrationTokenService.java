@@ -57,6 +57,7 @@ package com.hr.authenticationserver.service;
 
 import com.hr.authenticationserver.domain.RegistrationToken;
 import com.hr.authenticationserver.domain.User;
+import com.hr.authenticationserver.dto.RejectionEmailMessage;
 import com.hr.authenticationserver.repository.RegistrationTokenRepository;
 import com.hr.authenticationserver.repository.UserRepository;
 import com.hr.authenticationserver.messaging.EmailNotificationPublisher;
@@ -118,6 +119,13 @@ public class RegistrationTokenService {
             }
         }
         return Optional.empty();
+    }
+    public void sendRejectionEmail(String targetEmail, String reason) {
+        RejectionEmailMessage msg = new RejectionEmailMessage();
+        msg.setTo(targetEmail);
+        msg.setSubject("Registration Request Rejected");
+        msg.setBody("Dear user,\n\nYour registration request has been rejected. Reason: " + reason + "\n\nPlease contact support for further details.");
+        emailNotificationPublisher.publishRejectionEmail(msg);
     }
 
     public void removeExpiredTokens() {

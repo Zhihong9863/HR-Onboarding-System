@@ -20,4 +20,5 @@ public class RegistrationEmailListener {
         String body = "Please click the following link to complete your registration: " + message.getRegistrationLink();
         emailService.sendEmail(message.getTo(), subject, body);
     }
+    
 }

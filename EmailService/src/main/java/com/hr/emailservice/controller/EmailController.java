@@ -17,4 +17,6 @@ public class EmailController {
         emailService.sendEmail(emailRequest.getFrom(), emailRequest.getSubject(), emailRequest.getBody());
         return "Email sent successfully";
     }
+
+
 }

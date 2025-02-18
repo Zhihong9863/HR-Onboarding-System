@@ -97,16 +97,45 @@ function HRApplicationViewPage() {
     };
 
     const handleAppReject = async () => {
-        if (!appComment) {
-            const reason = prompt("Please enter the reason for rejection", "Missing documents");
+        let reason = appComment;
+        if (!reason) {
+            reason = prompt("Please enter the reason for rejection", "Missing documents");
             if (!reason) {
                 alert("Rejection cancelled.");
                 return;
             }
             setAppComment(reason);
-            await updateApplication("REJECTED", reason);
+        }
+        await updateApplication("REJECTED", reason);
+
+        if (employee && employee.email) {
+            await sendRejectionEmail(employee.email, reason);
         } else {
-            await updateApplication("REJECTED", appComment);
+            console.error("Employee email not found");
+        }
+    };
+
+    const sendRejectionEmail = async (email, reason) => {
+        try {
+            const formData = new FormData();
+            formData.append("email", email);
+            formData.append("Reason", reason);
+
+            const response = await fetch("http://localhost:8090/auth/sendRejection", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                },
+                body: formData,
+            });
+            if (!response.ok) {
+                const txt = await response.text();
+                throw new Error(txt || `Failed to send rejection email, code: ${response.status}`);
+            }
+            console.log("Rejection email sent successfully");
+        } catch (error) {
+            console.error("Error sending rejection email:", error);
+            alert("Failed to send rejection email: " + error.message);
         }
     };
 
