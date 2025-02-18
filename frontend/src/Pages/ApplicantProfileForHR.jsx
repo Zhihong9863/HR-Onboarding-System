@@ -1,5 +1,3 @@
-// src/Pages/ApplicantProfileForHR.jsx
-
 import React, { useEffect, useState } from "react";
 
 function ApplicantProfileForHR({ applicantId }) {
@@ -16,8 +14,12 @@ function ApplicantProfileForHR({ applicantId }) {
 
         setLoading(true);
 
-
-        fetch(`http://localhost:8081/employees/profile/${applicantId}`)
+        const token = localStorage.getItem("jwt");
+        fetch(`http://localhost:8080/employees/profile/${applicantId}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        })
             .then((res) => {
                 if (!res.ok) {
                     throw new Error(`Failed to load applicant profile: ${res.status}`);

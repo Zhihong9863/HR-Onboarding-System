@@ -41,28 +41,28 @@ const OnboardingDocumentsPage = () => {
             return;
         }
 
-        // 1) obtain final docs (8082)
+        // 1) obtain final docs (8080)
         const fetchFinalDocs = async () => {
-            const res = await fetch(`http://localhost:8082/documents/employee/${employeeId}`, {
+            const res = await fetch(`http://localhost:8080/documents/employee/${employeeId}`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             });
             if (!res.ok) throw new Error("Failed to fetch final docs");
             return await res.json(); // [{id, employeeId, title, path, description, ...}, ...]
         };
 
-        // 2) obtain application (8082)
+        // 2) obtain application (8080)
         const fetchApplication = async () => {
-            const res = await fetch(`http://localhost:8082/applications/employee/${employeeId}`, {
+            const res = await fetch(`http://localhost:8080/applications/employee/${employeeId}`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             });
             return res.ok ? res.json() : null;
         };
 
-        // 3) obtain temp docs (8081)
+        // 3) obtain temp docs (8080)
         const fetchTempDocs = async () => {
 
             // return format：[{ key, fileName, presignedUrl, title?, size?, lastModified? }, ...]
-            const res = await fetch(`http://localhost:8081/employees/${employeeId}/list-temp`, {
+            const res = await fetch(`http://localhost:8080/employees/${employeeId}/list-temp`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             });
             if (!res.ok) throw new Error("Failed to fetch temp docs");
@@ -96,7 +96,7 @@ const OnboardingDocumentsPage = () => {
             // call POST /employees/{employeeId}/upload-temp
             const formData = new FormData();
             formData.append("file", newFile);
-            const res = await fetch(`http://localhost:8081/employees/${employeeId}/upload-temp`, {
+            const res = await fetch(`http://localhost:8080/employees/${employeeId}/upload-temp`, {
                 method: "POST",
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
                 body: formData,
@@ -130,7 +130,7 @@ const OnboardingDocumentsPage = () => {
     const handleRemoveTempFile = async (fileKey) => {
         try {
             // DELETE /employees/{employeeId}/delete-temp?key=...
-            const url = `http://localhost:8081/employees/${employeeId}/delete-temp?key=${encodeURIComponent(fileKey)}`;
+            const url = `http://localhost:8080/employees/${employeeId}/delete-temp?key=${encodeURIComponent(fileKey)}`;
             const res = await fetch(url, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
@@ -153,7 +153,7 @@ const OnboardingDocumentsPage = () => {
             }));
 
             // 2) POST /employees/{employeeId}/move-temp-to-final
-            const moveRes = await fetch(`http://localhost:8081/employees/${employeeId}/move-temp-to-final`, {
+            const moveRes = await fetch(`http://localhost:8080/employees/${employeeId}/move-temp-to-final`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -168,14 +168,14 @@ const OnboardingDocumentsPage = () => {
             setTempDocs([]);
 
             // 3) update application => PENDING
-            let url = "http://localhost:8082/applications";
+            let url = "http://localhost:8080/applications";
             let method = "POST";
             if (application) {
                 if (application.status === "PENDING" || application.status === "APPROVED") {
                     setError("Application is already PENDING or APPROVED");
                     return;
                 } else if (application.status === "REJECTED" || application.status === "DRAFT") {
-                    url = `http://localhost:8082/applications/employee/${employeeId}`;
+                    url = `http://localhost:8080/applications/employee/${employeeId}`;
                     method = "PUT";
                 }
             }
@@ -205,7 +205,7 @@ const OnboardingDocumentsPage = () => {
     const handleDownload = async (key) => {
         try {
             // GET /employees/{employeeId}/presign?key=final/employeeId/xxx
-            const url = `http://localhost:8081/employees/${employeeId}/presign?key=${encodeURIComponent(key)}`;
+            const url = `http://localhost:8080/employees/${employeeId}/presign?key=${encodeURIComponent(key)}`;
             const res = await fetch(url, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             });

@@ -119,7 +119,11 @@ const VisaStatusPage = () => {
             return;
         }
         try {
-            const response = await axios.get(`http://localhost:8081/employees/visa-status/${userId}`);
+            const token = localStorage.getItem("jwt");
+            const response = await axios.get(`http://localhost:8080/employees/visa-status/${userId}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
             if (response.status === 200) {
                 setVisaDocuments(response.data);
             } else {
@@ -201,12 +205,17 @@ const VisaStatusPage = () => {
 
         const formData = new FormData();
         formData.append("file", selectedFile);
+
         try {
+            const token = localStorage.getItem("jwt");
             const response = await axios.post(
-                `http://localhost:8081/employees/visa-status/upload/${userId}/${documentType}`,
+                `http://localhost:8080/employees/visa-status/upload/${userId}/${documentType}`,
                 formData,
                 {
-                    headers: { "Content-Type": "multipart/form-data" },
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                        Authorization: `Bearer ${token}`
+                    }
                 }
             );
             if (response.data && response.data.fileUrl) {
@@ -223,6 +232,7 @@ const VisaStatusPage = () => {
         }
     };
 
+
     // Download the file for the currently selected step
     const handleDownload = async (documentType) => {
         const fileUrl = getDocumentUrl(documentType);
@@ -230,16 +240,20 @@ const VisaStatusPage = () => {
             alert("File not available for download.");
             return;
         }
+        // 假设 fileUrl 格式为 "https://.../some/path", 提取实际路径部分
         const filePath = fileUrl.split(".com/")[1];
         if (!filePath) {
             alert("Invalid file path.");
             return;
         }
         try {
+            const token = localStorage.getItem("jwt");
             const response = await axios.get(
-                `http://localhost:8081/employees/visa-status/download/${userId}?filePath=${encodeURIComponent(filePath)}`
+                `http://localhost:8080/employees/visa-status/download/${userId}?filePath=${encodeURIComponent(filePath)}`,
+                {
+                    headers: { Authorization: `Bearer ${token}` }
+                }
             );
-            // Expecting { "downloadUrl": "..." }
             const downloadUrl = response.data.downloadUrl;
             if (downloadUrl) {
                 window.open(downloadUrl, "_blank");
@@ -251,6 +265,7 @@ const VisaStatusPage = () => {
             alert("Error downloading file.");
         }
     };
+
 
     // The currently selected step
     const currentStep = visaSteps[selectedStepIndex];

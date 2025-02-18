@@ -21,7 +21,10 @@ function HRHomePage() {
 
         const fetchEmployees = async () => {
             try {
-                const response = await axios.get("http://localhost:8081/employees/eligible-visas");
+                const token = localStorage.getItem("jwt");
+                const response = await axios.get("http://localhost:8080/employees/eligible-visas", {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
                 setStatusList(response.data);
             } catch (err) {
                 console.error("Error fetching employee visa statuses:", err);

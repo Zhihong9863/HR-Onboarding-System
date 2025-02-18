@@ -22,7 +22,10 @@ function HiringManagementPage() {
     const fetchApplications = async () => {
         setLoading(true);
         try {
-            const res = await fetch("http://localhost:8082/applications");
+            const token = localStorage.getItem("jwt");
+            const res = await fetch("http://localhost:8080/applications", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             if (!res.ok) {
                 throw new Error(`Failed to load applications: ${res.status}`);
             }
@@ -41,6 +44,7 @@ function HiringManagementPage() {
         }
     };
 
+
     // Approve action
     const handleApprove = async (appId, employeeId) => {
         try {
@@ -49,12 +53,14 @@ function HiringManagementPage() {
                 status: "APPROVED",
                 comment: comment || "Approved by HR",
             };
+            const token = localStorage.getItem("jwt");
             const response = await fetch(
-                `http://localhost:8082/applications/employee/hr/${employeeId}`,
+                `http://localhost:8080/applications/employee/hr/${employeeId}`,
                 {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
                     },
                     body: JSON.stringify(body),
                 }
@@ -71,6 +77,7 @@ function HiringManagementPage() {
         }
     };
 
+
     // Reject action
     const handleReject = async (appId, employeeId) => {
         const reason = prompt("Please enter the reject reason:", "Missing required documents.");
@@ -83,12 +90,14 @@ function HiringManagementPage() {
                 status: "REJECTED",
                 comment: reason,
             };
+            const token = localStorage.getItem("jwt");
             const response = await fetch(
-                `http://localhost:8082/applications/employee/hr/${employeeId}`,
+                `http://localhost:8080/applications/employee/hr/${employeeId}`,
                 {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
                     },
                     body: JSON.stringify(body),
                 }
@@ -104,6 +113,7 @@ function HiringManagementPage() {
             alert(error.message);
         }
     };
+
 
     // "View Application" => open new tab
     const handleViewApplication = (employeeId) => {

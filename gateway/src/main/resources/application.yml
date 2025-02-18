@@ -1,42 +1,66 @@
 server:
   port: 8080
+
 spring:
+  main:
+    web-application-type: reactive
+
   application:
     name: gateway
+
   cloud:
+    aws:
+      cognito:
+        jwksUrl: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg/.well-known/jwks.json
+
     gateway:
       globalcors:
         corsConfigurations:
           '[/**]':
             allowedOrigins: "http://localhost:5173"
-            allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS","PATCH"]
+            allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]
             allowedHeaders: "*"
             allowCredentials: true
 
       routes:
+
+        - id: email-route
+          uri: lb://EmailService
+          predicates:
+            - Path=/email/**
+
         - id: employee-route
           uri: lb://EmployeeService
           predicates:
             - Path=/employees/**
-        - id: housing-route
-          uri: lb://HousingService
+
+        - id: visa-route
+          uri: lb://ApplicationService
           predicates:
-            - Path=/houses/**
+            - Path=/hr/**
+
         - id: application-route
           uri: lb://ApplicationService
           predicates:
             - Path=/applications/**
 
-      # Future additions: other gateway to other modules
+        - id: document-route
+          uri: lb://ApplicationService
+          predicates:
+            - Path=/documents/**
+
+        - id: housing-route
+          uri: lb://HousingService
+          predicates:
+            - Path=/houses/**
 
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true
 
 logging:
   level:
     org.springframework.web: DEBUG
-    org.springframework.web.servlet: DEBUG
-    org.springframework.web.servlet.DispatcherServlet: DEBUG
-

@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {useAuth} from "../context/AuthContext";
-const credentials = btoa(`admin:admin`);
-
+import { useAuth } from "../context/AuthContext";
 
 const Housing = () => {
     const { user } = useAuth();
-    const [loggedInEmployeeId, setLoggedInEmployeeId] = useState(null)
+    const [loggedInEmployeeId, setLoggedInEmployeeId] = useState(null);
     const [houseId, setHouseId] = useState(null);
     const [houseDetails, setHouseDetails] = useState(null);
     const [facilityReports, setFacilityReports] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
     const [newReport, setNewReport] = useState({
         title: "",
         description: "",
@@ -21,16 +20,65 @@ const Housing = () => {
     const [editingText, setEditingText] = useState("");
     const manualEdits = useRef({});
     const [employeeNames, setEmployeeNames] = useState({});
-    // Fetch house details and facility reports
+
+    // ---------- UseEffect: Initialize loggedInEmployeeId ----------
+    useEffect(() => {
+        if (user?.employeeId) {
+            console.log("User loaded, setting employee ID:", user.employeeId);
+            setLoggedInEmployeeId(user.employeeId);
+        }
+    }, [user]);
+
+    // ---------- UseEffect: Once we have employeeId, fetch houseId ----------
+    useEffect(() => {
+        if (loggedInEmployeeId) {
+            fetchEmployeeHouseId();
+        }
+    }, [loggedInEmployeeId]);
+
+    // ---------- UseEffect: Once we have houseId, fetch main data ----------
+    useEffect(() => {
+        if (houseId) {
+            fetchData();
+        }
+    }, [houseId]);
+
+    // ---------- Fetch employee's houseId ----------
+    const fetchEmployeeHouseId = async () => {
+        try {
+            const res = await fetch(`http://localhost:8080/employees/${loggedInEmployeeId}`, {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            if (!res.ok) {
+                throw new Error(`Failed to fetch employee: ${res.status}`);
+            }
+            const data = await res.json();
+            setHouseId(data.houseId);
+        } catch (err) {
+            console.error("Error fetching employee house ID:", err);
+            setError("Could not determine house ID. Please try again.");
+            setLoading(false);
+        }
+    };
+
+    // ---------- Fetch main house details & facility reports ----------
     const fetchData = async () => {
+        setLoading(true);
         try {
             const res = await fetch(`http://localhost:8080/houses/${houseId}`, {
                 method: "GET",
                 headers: {
-                    "Authorization": `Basic ${credentials}`,
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                     "Content-Type": "application/json"
                 }
             });
+            if (!res.ok) {
+                throw new Error(`Failed to fetch house details: ${res.status}`);
+            }
             const data = await res.json();
             setHouseDetails(data);
 
@@ -57,7 +105,6 @@ const Housing = () => {
                     report.reportDetails.forEach(detail => employeeIds.add(detail.employeeId));
                 });
             });
-            // Fetch employee names
             if (employeeIds.size > 1) {
                 fetchEmployeeNames(Array.from(employeeIds));
             }
@@ -72,77 +119,50 @@ const Housing = () => {
         }
     };
 
-
-    const fetchEmployeeNames = (employeeIds) => {
-        if (employeeIds.length === 0) return;
-        fetch("http://localhost:8081/employees/names", {
-            method: "POST",
-            headers: {
-                "Authorization": `Basic ${credentials}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ ids: employeeIds })
-        })
-            .then(response => response.json())
-            .then(data => setEmployeeNames(data))
-            .catch(error => console.error('Error fetching employee names:', error));
-    };
-
+    // ---------- Fetch roommates info ----------
     const fetchRoommates = async () => {
         try {
-            const res = await fetch(`http://localhost:8081/employees/roommate/${houseId}`, {
+            const res = await fetch(`http://localhost:8080/employees/roommate/${houseId}`, {
                 method: "GET",
                 headers: {
-                    "Authorization": `Basic ${credentials}`,
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                     "Content-Type": "application/json"
                 }
             });
-            const data = await res.json();
-            setHouseDetails(prevDetails => {
-                const updatedDetails = { ...prevDetails, employees: data };
-                return updatedDetails;
-            });
-
+            if (res.ok) {
+                const data = await res.json();
+                setHouseDetails(prevDetails => {
+                    const updatedDetails = { ...prevDetails, employees: data };
+                    return updatedDetails;
+                });
+            }
         } catch (err) {
             console.error("Error fetching roommates:", err);
         }
     };
 
-
-    useEffect(() => {
-        if (user?.employeeId) {
-            console.log("User loaded, setting employee ID:", user.employeeId);
-            setLoggedInEmployeeId(user.employeeId);
-        }
-    }, [user]);
-    useEffect(() => {
-        if (loggedInEmployeeId) {
-            fetchEmployeeHouseId();
-        }
-    }, [loggedInEmployeeId]);
-
-    useEffect(() => {
-        if (houseId) {
-            fetchData();
-        }
-    }, [houseId]);
-
-    const fetchEmployeeHouseId = async () => {
-        try {
-            const res = await fetch(`http://localhost:8081/employees/${loggedInEmployeeId}`, {
-                method: "GET",
-                headers: {
-                    "Authorization": `Basic ${credentials}`,
-                    "Content-Type": "application/json"
+    // ---------- Fetch employee names ----------
+    const fetchEmployeeNames = (employeeIds) => {
+        if (employeeIds.length === 0) return;
+        fetch("http://localhost:8080/employees/names", {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem("jwt")}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ids: employeeIds })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch employee names: ${response.status}`);
                 }
-            });
-            const data = await res.json();
-            setHouseId(data.houseId);
-        } catch (err) {
-            console.error("Error fetching employee house ID:", err);
-        }
+                return response.json();
+            })
+            .then(data => setEmployeeNames(data))
+            .catch(error => console.error('Error fetching employee names:', error));
     };
 
+    // ---------- Create new facility report ----------
     const handleCreateReport = async () => {
         if (!newReport.title || !newReport.description || !newReport.facilityId) {
             alert("Please fill in all fields and select a facility.");
@@ -152,7 +172,7 @@ const Housing = () => {
             const res = await fetch("http://localhost:8080/houses/facilityreports", {
                 method: "POST",
                 headers: {
-                    "Authorization": `Basic ${credentials}`,
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
@@ -163,7 +183,9 @@ const Housing = () => {
                     facility: { id: newReport.facilityId }
                 })
             });
-            if (!res.ok) throw new Error("Failed to create facility report");
+            if (!res.ok) {
+                throw new Error(`Failed to create facility report: ${res.status}`);
+            }
             await res.json();
             setNewReport({ title: "", description: "", facilityId: "" });
             fetchData();
@@ -173,6 +195,7 @@ const Housing = () => {
         }
     };
 
+    // ---------- Add comment to a report ----------
     const handleAddComment = async (reportId) => {
         if (!newComment.comment.trim()) {
             alert("Comment cannot be empty.");
@@ -182,7 +205,7 @@ const Housing = () => {
             const res = await fetch(`http://localhost:8080/houses/facility-report-details`, {
                 method: "POST",
                 headers: {
-                    "Authorization": `Basic ${credentials}`,
+                    Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
@@ -191,7 +214,9 @@ const Housing = () => {
                     facilityReport: { id: reportId }
                 })
             });
-            if (!res.ok) throw new Error("Failed to add comment");
+            if (!res.ok) {
+                throw new Error(`Failed to add comment: ${res.status}`);
+            }
             await res.json();
             setNewComment({ reportId: "", comment: "" });
             fetchData();
@@ -201,8 +226,10 @@ const Housing = () => {
         }
     };
 
+    // ---------- Edit an existing comment ----------
     const handleEditComment = async (reportId, commentId) => {
         if (editingComment === commentId) {
+            // Save
             const currentTime = new Date().toISOString();
             manualEdits.current[commentId] = { comment: editingText, lastModificationDate: currentTime };
 
@@ -210,12 +237,14 @@ const Housing = () => {
                 const res = await fetch(`http://localhost:8080/houses/facility-report-details`, {
                     method: "PATCH",
                     headers: {
-                        "Authorization": `Basic ${credentials}`,
+                        Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({ id: commentId, comment: editingText })
                 });
-                if (!res.ok) throw new Error("Failed to edit comment");
+                if (!res.ok) {
+                    throw new Error(`Failed to edit comment: ${res.status}`);
+                }
                 await res.json();
                 setEditingComment(null);
                 setEditingText("");
@@ -225,6 +254,7 @@ const Housing = () => {
                 alert(err.message);
             }
         } else {
+            // Enter edit mode
             const report = facilityReports.find(r => r.id === reportId);
             if (!report) return;
             const comment = report.reportDetails.find(c => c.id === commentId);
@@ -234,29 +264,39 @@ const Housing = () => {
         }
     };
 
+    // ---------- Render ----------
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-gray-100">
-                <div className="text-xl">Loading...</div>
+                <div className="text-xl font-semibold text-gray-600">Loading...</div>
             </div>
         );
     }
 
     return (
-        <div className="p-4 bg-gray-100 min-h-screen">
-            <h1 className="text-3xl font-bold text-center mb-6">Housing Details</h1>
-            {error && <div className="text-center text-red-500 mb-4">{error}</div>}
+        <div className="p-6 bg-gray-100 min-h-screen">
+            <h1 className="text-3xl font-bold text-center mb-6 text-gray-800">Housing Details</h1>
+
+            {/* Error Message */}
+            {error && (
+                <div className="text-center text-red-500 mb-4 font-medium">
+                    {error}
+                </div>
+            )}
+
+            {/* House Info Card */}
             {houseDetails && (
-                <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-                    <h2 className="text-xl font-semibold mb-2">House Information</h2>
-                    <p><strong>Address:</strong> {houseDetails.address}</p>
-                    <p><strong>Max Occupants:</strong> {houseDetails.maxOccupant}</p>
+                <div className="bg-white p-6 rounded-lg shadow-md mb-8 max-w-4xl mx-auto">
+                    <h2 className="text-xl font-semibold mb-2 text-gray-700">House Information</h2>
+                    <p className="mb-1"><strong>Address:</strong> {houseDetails.address}</p>
+                    <p className="mb-1"><strong>Max Occupants:</strong> {houseDetails.maxOccupant}</p>
+
                     {houseDetails.employees && (
                         <div className="mt-4">
-                            <h3 className="font-semibold">Roommates</h3>
-                            <ul className="list-disc pl-5">
+                            <h3 className="font-semibold text-gray-600">Roommates:</h3>
+                            <ul className="list-disc pl-5 mt-2 space-y-1">
                                 {houseDetails.employees.map((roommate, index) => (
-                                    <li key={index}>
+                                    <li key={index} className="text-sm text-gray-700">
                                         <p><strong>Preferred Name:</strong> {roommate.preferredName}</p>
                                         <p><strong>Cell Phone:</strong> {roommate.cellPhone}</p>
                                     </li>
@@ -266,9 +306,10 @@ const Housing = () => {
                     )}
                 </div>
             )}
+
             {/* New Report Form */}
-            <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-                <h2 className="text-2xl font-semibold mb-4">Report an Issue</h2>
+            <div className="bg-white p-6 rounded-lg shadow-md mb-8 max-w-4xl mx-auto">
+                <h2 className="text-2xl font-semibold mb-4 text-gray-700">Report an Issue</h2>
                 <input
                     type="text"
                     placeholder="Title"
@@ -296,88 +337,106 @@ const Housing = () => {
                 </select>
                 <button
                     onClick={handleCreateReport}
-                    className="w-full py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    className="w-full py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium"
                 >
                     Submit Report
                 </button>
             </div>
-            {/* Reports List */}
-            <div className="space-y-6">
-                {facilityReports.sort((a, b) => new Date(b.createDate) - new Date(a.createDate)).map((report) => (
-                    <div key={report.id} className="bg-white p-6 rounded-lg shadow-md">
-                        <h3 className="text-xl font-bold mb-2">
-                            {report.title} <span className="text-sm font-medium text-gray-600">({report.facilityType})</span>
-                        </h3>
-                        <p className="mb-2"><strong>Description:</strong> {report.description}</p>
 
-                        <p className="mb-2"><strong>Reported by:</strong>{employeeNames[report.employeeId] || report.employeeId}</p>
-                        <p className="mb-2"><strong>Timestamp:</strong> {new Date(report.createDate).toLocaleString()}</p>
-                        <p className="mb-2"><strong>Status:</strong> {report.status}</p>
-                        <div className="mt-4">
-                            <h4 className="font-semibold mb-2">Comments:</h4>
-                            {report?.reportDetails?.map((comment) => (
-                                <div key={comment.id} className="border-t border-gray-200 pt-2">
-                                    <p className="text-sm text-gray-600">
-                                        <strong>{employeeNames[comment.employeeId] || comment.employeeId}</strong> - {new Date(comment.lastModificationDate).toLocaleString()}
-                                    </p>
-                                    {editingComment === comment.id ? (
-                                        <div className="mt-2">
-                      <textarea
-                          value={editingText}
-                          onChange={(e) => setEditingText(e.target.value)}
-                          className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                                            <div className="mt-2 flex space-x-2">
-                                                <button
-                                                    onClick={() => handleEditComment(report.id, comment.id)}
-                                                    className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700"
-                                                >
-                                                    Save
-                                                </button>
-                                                <button
-                                                    onClick={() => {
-                                                        setEditingComment(null);
-                                                        setEditingText("");
-                                                    }}
-                                                    className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
-                                                >
-                                                    Cancel
-                                                </button>
+            {/* Facility Reports List */}
+            <div className="max-w-4xl mx-auto space-y-6">
+                {facilityReports
+                    .sort((a, b) => new Date(b.createDate) - new Date(a.createDate))
+                    .map((report) => (
+                        <div key={report.id} className="bg-white p-6 rounded-lg shadow-md">
+                            <h3 className="text-xl font-bold mb-2 text-gray-700">
+                                {report.title}
+                                <span className="text-sm font-medium text-gray-500 ml-2">({report.facilityType})</span>
+                            </h3>
+                            <p className="mb-2 text-gray-700">
+                                <strong>Description:</strong> {report.description}
+                            </p>
+                            <p className="mb-2 text-gray-700">
+                                <strong>Reported by:</strong> {employeeNames[report.employeeId] || report.employeeId}
+                            </p>
+                            <p className="mb-2 text-gray-700">
+                                <strong>Timestamp:</strong> {new Date(report.createDate).toLocaleString()}
+                            </p>
+                            <p className="mb-2 text-gray-700">
+                                <strong>Status:</strong> {report.status}
+                            </p>
+
+                            {/* Comments Section */}
+                            <div className="mt-4">
+                                <h4 className="font-semibold mb-2 text-gray-600">Comments:</h4>
+                                {report?.reportDetails?.map((comment) => (
+                                    <div key={comment.id} className="border-t border-gray-200 pt-2 mt-2">
+                                        <p className="text-sm text-gray-600">
+                                            <strong>{employeeNames[comment.employeeId] || comment.employeeId}</strong>{" "}
+                                            - {new Date(comment.lastModificationDate).toLocaleString()}
+                                        </p>
+                                        {editingComment === comment.id ? (
+                                            <div className="mt-2">
+                                                <textarea
+                                                    value={editingText}
+                                                    onChange={(e) => setEditingText(e.target.value)}
+                                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                />
+                                                <div className="mt-2 flex space-x-2">
+                                                    <button
+                                                        onClick={() => handleEditComment(report.id, comment.id)}
+                                                        className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700"
+                                                    >
+                                                        Save
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            setEditingComment(null);
+                                                            setEditingText("");
+                                                        }}
+                                                        className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ) : (
-                                        <div className="mt-2">
-                                            <p>{comment.comment}</p>
-                                            {comment.employeeId === loggedInEmployeeId && editingComment !== comment.id && (
-                                                <button
-                                                    onClick={() => handleEditComment(report.id, comment.id)}
-                                                    className="mt-2 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
-                                                >
-                                                    Edit
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                            {report.employeeId === loggedInEmployeeId && (<div className="mt-4">
-                                <textarea
-                                    placeholder="Add a comment..."
-                                    value={newComment.reportId === report.id ? newComment.comment : ""}
-                                    onChange={(e) => setNewComment({reportId: report.id, comment: e.target.value})}
-                                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                                <button
-                                    onClick={() => handleAddComment(report.id)}
-                                    className="mt-2 w-full py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700"
-                                >
-                                    Submit Comment
-                                </button>
-                            </div>)}
+                                        ) : (
+                                            <div className="mt-2">
+                                                <p className="text-gray-700">{comment.comment}</p>
+                                                {comment.employeeId === loggedInEmployeeId && editingComment !== comment.id && (
+                                                    <button
+                                                        onClick={() => handleEditComment(report.id, comment.id)}
+                                                        className="mt-2 px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
 
+                                {/* Add new comment if user is the reporter */}
+                                {report.employeeId === loggedInEmployeeId && (
+                                    <div className="mt-4">
+                                        <textarea
+                                            placeholder="Add a comment..."
+                                            value={newComment.reportId === report.id ? newComment.comment : ""}
+                                            onChange={(e) => setNewComment({ reportId: report.id, comment: e.target.value })}
+                                            className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        />
+                                        <button
+                                            onClick={() => handleAddComment(report.id)}
+                                            className="mt-2 w-full py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium"
+                                        >
+                                            Submit Comment
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    ))
+                }
             </div>
         </div>
     );

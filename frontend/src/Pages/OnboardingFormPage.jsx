@@ -57,7 +57,7 @@ const OnboardingFormPage = () => {
     useEffect(() => {
         if (user && user.employeeId) {
             // Ensure employee record exists
-            fetch(`http://localhost:8081/employees/init/${user.employeeId}`, {
+            fetch(`http://localhost:8080/employees/init/${user.employeeId}`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
@@ -68,7 +68,7 @@ const OnboardingFormPage = () => {
                 .catch((err) => console.error("initEmployee error:", err));
 
             // Fetch existing employee info and prefill form
-            fetch(`http://localhost:8081/employees/${user.employeeId}`, {
+            fetch(`http://localhost:8080/employees/${user.employeeId}`, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
@@ -137,7 +137,7 @@ const OnboardingFormPage = () => {
         try {
             // 注意这里的URL改成 /employees/${employeeId}/upload-temp
             const res = await fetch(
-                `http://localhost:8081/employees/${user.employeeId}/upload-temp`,
+                `http://localhost:8080/employees/${user.employeeId}/upload-temp`,
                 {
                     method: "POST",
                     body: fileData,
@@ -163,7 +163,7 @@ const OnboardingFormPage = () => {
         fileData.append("file", file);
         try {
             const res = await fetch(
-                `http://localhost:8081/employees/${user.employeeId}/upload-temp`,
+                `http://localhost:8080/employees/${user.employeeId}/upload-temp`,
                 {
                     method: "POST",
                     body: fileData,
@@ -276,7 +276,7 @@ const OnboardingFormPage = () => {
                 emergencyRelationship: formData.emergencyRelationship,
             };
             const empUpdateRes = await fetch(
-                `http://localhost:8081/employees/profile/update/${user.employeeId}`,
+                `http://localhost:8080/employees/profile/update/${user.employeeId}`,
                 {
                     method: "PUT",
                     headers: {
@@ -294,7 +294,7 @@ const OnboardingFormPage = () => {
             let existingApp = null;
             try {
                 const checkRes = await fetch(
-                    `http://localhost:8082/applications/employee/${user.employeeId}`,
+                    `http://localhost:8080/applications/employee/${user.employeeId}`,
                     {
                         headers: {
                             Authorization: `Bearer ${localStorage.getItem("jwt")}`,
@@ -307,7 +307,7 @@ const OnboardingFormPage = () => {
             } catch (err) {
                 console.log("No existing application or error fetching it:", err);
             }
-            let appUrl = "http://localhost:8082/applications";
+            let appUrl = "http://localhost:8080/applications";
             let appMethod = "POST";
             const appBody = {
                 employeeId: user.employeeId,
@@ -317,7 +317,7 @@ const OnboardingFormPage = () => {
                 data: formData,
             };
             if (existingApp && (existingApp.status === "REJECTED" || existingApp.status === "DRAFT")) {
-                appUrl = `http://localhost:8082/applications/employee/${user.employeeId}`;
+                appUrl = `http://localhost:8080/applications/employee/${user.employeeId}`;
                 appMethod = "PUT";
             }
             const appRes = await fetch(appUrl, {

@@ -123,7 +123,10 @@ function EmployeeProfilesPage() {
     const pageSize = 10;
     useEffect(() => {
         setLoading(true);
-        fetch(`http://localhost:8081/employees/all?sort=lastName,desc`)
+        const token = localStorage.getItem("jwt");
+        fetch(`http://localhost:8080/employees/all?sort=lastName,desc`, {
+            headers: { Authorization: `Bearer ${token}` }
+        })
 
             .then(response => response.json())
             .then(data => {

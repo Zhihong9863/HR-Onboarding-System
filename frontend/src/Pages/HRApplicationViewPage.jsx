@@ -14,7 +14,7 @@ function HRApplicationViewPage() {
     // Employee basic info
     const [employee, setEmployee] = useState(null);
 
-    // Onboarding documents (final docs from 8082)
+    // Onboarding documents (final docs from 8080)
     const [finalDocs, setFinalDocs] = useState([]);
 
     // Visa workflow
@@ -29,7 +29,7 @@ function HRApplicationViewPage() {
         setLoading(true);
         try {
             // 1) Onboarding application from application-service
-            const appRes = await fetch(`http://localhost:8082/applications/employee/${employeeId}`, {
+            const appRes = await fetch(`http://localhost:8080/applications/employee/${employeeId}`, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
@@ -40,7 +40,7 @@ function HRApplicationViewPage() {
             const appData = await appRes.json();
 
             // 2) Employee profile from employee-service
-            const empRes = await fetch(`http://localhost:8081/employees/profile/${employeeId}`, {
+            const empRes = await fetch(`http://localhost:8080/employees/profile/${employeeId}`, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
@@ -51,7 +51,7 @@ function HRApplicationViewPage() {
             const empData = await empRes.json();
 
             // 3) Onboarding Documents (final docs) from application-service
-            const docsRes = await fetch(`http://localhost:8082/documents/employee/${employeeId}`, {
+            const docsRes = await fetch(`http://localhost:8080/documents/employee/${employeeId}`, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
@@ -62,7 +62,7 @@ function HRApplicationViewPage() {
             const docsData = await docsRes.json(); // array of { id, employeeId, title, path, ... }
 
             // 4) Visa workflow (via application-service Feign -> employee-service)
-            const visaRes = await fetch(`http://localhost:8082/hr/visa-status/${employeeId}/workflow`, {
+            const visaRes = await fetch(`http://localhost:8080/hr/visa-status/${employeeId}/workflow`, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
                 },
@@ -177,7 +177,7 @@ function HRApplicationViewPage() {
 
     const updateApplication = async (newStatus, comment) => {
         try {
-            const res = await fetch(`http://localhost:8082/applications/employee/hr/${employeeId}`, {
+            const res = await fetch(`http://localhost:8080/applications/employee/hr/${employeeId}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -222,7 +222,7 @@ function HRApplicationViewPage() {
                 payload.hrFeedback = feedback;
             }
             const res = await fetch(
-                `http://localhost:8082/hr/visa-status/${employeeId}/${encodeURIComponent(docType)}`,
+                `http://localhost:8080/hr/visa-status/${employeeId}/${encodeURIComponent(docType)}`,
                 {
                     method: "PUT",
                     headers: {
@@ -257,7 +257,7 @@ function HRApplicationViewPage() {
             return;
         }
         try {
-            const url = `http://localhost:8081/employees/${employeeId}/presign?key=${encodeURIComponent(doc.path)}`;
+            const url = `http://localhost:8080/employees/${employeeId}/presign?key=${encodeURIComponent(doc.path)}`;
             const res = await fetch(url, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("jwt")}`,
@@ -292,7 +292,7 @@ function HRApplicationViewPage() {
         }
         try {
             const res = await fetch(
-                `http://localhost:8081/employees/visa-status/download/${employeeId}?filePath=${encodeURIComponent(filePath)}`,
+                `http://localhost:8080/employees/visa-status/download/${employeeId}?filePath=${encodeURIComponent(filePath)}`,
                 {
                     headers: {
                         Authorization: `Bearer ${localStorage.getItem("jwt")}`,

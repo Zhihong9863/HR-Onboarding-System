@@ -39,11 +39,11 @@ const ProfilePage = () => {
             return;
         }
         const fetchProfile = axios.get(
-            `http://localhost:8081/employees/profile/${employeeId}`,
+            `http://localhost:8080/employees/profile/${employeeId}`,
             { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
         );
         const fetchDocs = axios.get(
-            `http://localhost:8082/documents/employee/${employeeId}`,
+            `http://localhost:8080/documents/employee/${employeeId}`,
             { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
         );
 
@@ -97,7 +97,7 @@ const ProfilePage = () => {
     useEffect(() => {
         if (!employeeId) return;
         axios
-            .get(`http://localhost:8081/employees/visa-status/${employeeId}`, {
+            .get(`http://localhost:8080/employees/visa-status/${employeeId}`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             })
             .then((res) => {
@@ -145,7 +145,7 @@ const ProfilePage = () => {
     const handleSave = async (section) => {
         try {
             const res = await axios.put(
-                `http://localhost:8081/employees/profile/update/${employeeId}`,
+                `http://localhost:8080/employees/profile/update/${employeeId}`,
                 profile,
                 {
                     headers: {
@@ -172,14 +172,14 @@ const ProfilePage = () => {
             formData.append("file", file);
 
             const res = await axios.post(
-                `http://localhost:8081/employees/profile/${employeeId}/upload-photo`,
+                `http://localhost:8080/employees/profile/${employeeId}/upload-photo`,
                 formData,
                 { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
             );
             if (res.status === 200) {
                 // re-fetch
                 const refreshed = await axios.get(
-                    `http://localhost:8081/employees/profile/${employeeId}`,
+                    `http://localhost:8080/employees/profile/${employeeId}`,
                     { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
                 );
                 setProfile(refreshed.data);
@@ -194,7 +194,7 @@ const ProfilePage = () => {
     // ------------------- Download a final doc => GET /employees/{employeeId}/presign?key=... -------------------
     const handleDownloadDoc = async (doc) => {
         try {
-            const url = `http://localhost:8081/employees/${employeeId}/presign?key=${encodeURIComponent(doc.path)}`;
+            const url = `http://localhost:8080/employees/${employeeId}/presign?key=${encodeURIComponent(doc.path)}`;
             const res = await fetch(url, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             });
@@ -214,7 +214,7 @@ const ProfilePage = () => {
         if (!filePath) return;
         try {
             const response = await axios.get(
-                `http://localhost:8081/employees/visa-status/download/${employeeId}?filePath=${encodeURIComponent(filePath)}`,
+                `http://localhost:8080/employees/visa-status/download/${employeeId}?filePath=${encodeURIComponent(filePath)}`,
                 { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
             );
             const downloadUrl = response.data.downloadUrl;

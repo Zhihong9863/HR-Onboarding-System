@@ -20,7 +20,7 @@ const Navbar = () => {
     useEffect(() => {
         if (user && user.role ==="employee" && user.employeeId) {
             axios
-                .get(`http://localhost:8082/applications/employee/${user.employeeId}`, {
+                .get(`http://localhost:8080/applications/employee/${user.employeeId}`, {
                     headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
                 })
                 .then((res) => setApplicationStatus(res.data.status))

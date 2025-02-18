@@ -27,6 +27,11 @@ eureka:
     register-with-eureka: true
     fetch-registry: true
 
+cloud:
+  aws:
+    cognito:
+      jwksUrl: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_XG3MqNWlg/.well-known/jwks.json
+
 logging:
   level:
     org.springframework.web: DEBUG

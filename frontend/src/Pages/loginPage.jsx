@@ -66,7 +66,7 @@ const LoginPage = () => {
 
                 try {
                     const appRes = await axios.get(
-                        `http://localhost:8082/applications/employee/${employeeId}`,
+                        `http://localhost:8080/applications/employee/${employeeId}`,
                         {
                             headers: { Authorization: `Bearer ${token}` },
                         }

@@ -35,11 +35,11 @@ const EmployeeProfileDetailPage = () => {
             return;
         }
         const fetchProfile = axios.get(
-            `http://localhost:8081/employees/profile/${employeeId}`,
+            `http://localhost:8080/employees/profile/${employeeId}`,
             { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
         );
         const fetchDocs = axios.get(
-            `http://localhost:8082/documents/employee/${employeeId}`,
+            `http://localhost:8080/documents/employee/${employeeId}`,
             { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
         );
 
@@ -93,7 +93,7 @@ const EmployeeProfileDetailPage = () => {
     // ------------------- Download a final doc => GET /employees/{employeeId}/presign?key=... -------------------
     const handleDownloadDoc = async (doc) => {
         try {
-            const url = `http://localhost:8081/employees/${employeeId}/presign?key=${encodeURIComponent(doc.path)}`;
+            const url = `http://localhost:8080/employees/${employeeId}/presign?key=${encodeURIComponent(doc.path)}`;
             const res = await fetch(url, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             });

@@ -1,5 +1,6 @@
 package com.hr.emailservice.dto;
 
+
 public class RejectionEmailMessage {
     private String to;
     private String subject;

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import axios from "axios";
 
 const EditProfilePage = () => {
     const [employee, setEmployee] = useState(null);
@@ -9,13 +10,17 @@ const EditProfilePage = () => {
     const [showModal, setShowModal] = useState(false);
     const navigate = useNavigate();
 
+    // 其他 label 定义...
     const addressLabels = ["Building/Apt #", "Street Name", "City", "State", "Zip"];
     const contactLabels = ["First Name", "Last Name", "Cell Phone", "Alternate Phone", "Email", "Relationship", "Type"];
     const visaStatusLabels = ["Visa Type", "Active Flag", "Start Date", "End Date", "Last Modification Date"];
     const personalDocumentLabels = ["Path", "Title", "Comment", "Create Date"];
 
     useEffect(() => {
-        axios.get("http://localhost:8081/employees/profile/2")
+        const token = localStorage.getItem("jwt");
+        axios.get("http://localhost:8080/employees/profile/2", {
+            headers: { Authorization: `Bearer ${token}` }
+        })
             .then(response => {
                 setEmployee(response.data);
                 setUpdatedEmployee(response.data);
@@ -35,15 +40,23 @@ const EditProfilePage = () => {
 
     const handleSave = async () => {
         try {
-            await axios.put(`http://localhost:8081/employees/profile/update/2`, updatedEmployee);
+            const token = localStorage.getItem("jwt");
+            await axios.put(
+                `http://localhost:8080/employees/profile/update/2`,
+                updatedEmployee,
+                {
+                    headers: { Authorization: `Bearer ${token}` }
+                }
+            );
             alert("Profile updated successfully!");
 
-            // Fetch updated data before navigating
-            const updatedProfile = await axios.get("http://localhost:8081/employees/profile/2");
+            const updatedProfile = await axios.get("http://localhost:8080/employees/profile/2", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setEmployee(updatedProfile.data);
             setUpdatedEmployee(updatedProfile.data);
 
-            navigate("/profile"); // Navigate after successful update
+            navigate("/profile");
         } catch (error) {
             console.error("Error updating profile:", error);
         }
@@ -63,47 +76,53 @@ const EditProfilePage = () => {
             alert("Please select a file first.");
             return;
         }
-
         const formData = new FormData();
         formData.append("file", selectedFile);
-
         try {
-            const response = await axios.post(`http://localhost:8081/employees/upload/2`, formData, {
-                headers: { "Content-Type": "multipart/form-data" }
-            });
-
+            const token = localStorage.getItem("jwt");
+            const response = await axios.post(
+                `http://localhost:8080/employees/upload/2`,
+                formData,
+                {
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
             alert("File uploaded successfully!");
 
-            // Fetch updated employee data
-            const updatedProfile = await axios.get("http://localhost:8081/employees/profile/2");
+            // Fetch updated employee data with token
+            const updatedProfile = await axios.get("http://localhost:8080/employees/profile/2", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             setEmployee(updatedProfile.data);
             setUpdatedEmployee(updatedProfile.data);
-
             setSelectedFile(null);
         } catch (error) {
             console.error("Error uploading file:", error);
         }
     };
 
-    const handleDownload = async (filePath,event) => {
-        if (event) event.preventDefault(); // Prevent page reload
-
+    const handleDownload = async (filePath, event) => {
+        if (event) event.preventDefault();
         console.log("handleDownload function triggered!");
         try {
             filePath = filePath.split("/").pop();
             console.log(filePath);
-            const response = await axios.get(`http://localhost:8081/employees/download/2?filePath=${encodeURIComponent(filePath)}`);
-
+            const token = localStorage.getItem("jwt");
+            const response = await axios.get(
+                `http://localhost:8080/employees/download/2?filePath=${encodeURIComponent(filePath)}`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
             if (response.data.downloadUrl) {
                 const downloadUrl = response.data.downloadUrl;
-                // Create a temporary hidden link and click it to force download
                 console.log("Download URL:", downloadUrl);
-                // Create an anchor tag and trigger download
                 const link = document.createElement("a");
                 link.href = downloadUrl;
-                link.target = "_blank"; // Open in new tab in case of issues
-                link.rel = "noopener noreferrer"; // Security best practice
-                link.setAttribute("download", filePath.split("/").pop()); // Extract filename for user-friendly download
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.setAttribute("download", filePath);
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
@@ -115,6 +134,7 @@ const EditProfilePage = () => {
             alert("Error downloading file.");
         }
     };
+
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-gray-100">

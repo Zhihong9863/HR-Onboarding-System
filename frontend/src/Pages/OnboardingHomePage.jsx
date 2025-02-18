@@ -19,7 +19,7 @@ const OnboardingHomePage = () => {
             return;
         }
         axios
-            .get(`http://localhost:8082/applications/employee/${employeeId}`, {
+            .get(`http://localhost:8080/applications/employee/${employeeId}`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` },
             })
             .then((res) => setApplication(res.data))
