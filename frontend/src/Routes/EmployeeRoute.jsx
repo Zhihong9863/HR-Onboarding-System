@@ -14,7 +14,7 @@ export const EmployeeRoute = ({ children }) => {
             if (user && user.employeeId) {
                 try {
                     const res = await axios.get(
-                        `http://localhost:8082/applications/employee/${user.employeeId}`,
+                        `http://localhost:8080/applications/employee/${user.employeeId}`,
                         { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } }
                     );
                     setCurrentStatus(res.data.status);
@@ -37,7 +37,7 @@ export const EmployeeRoute = ({ children }) => {
     if (loading) return <div>Loading...</div>;
 
 
-    if (!user || user.role !== "employee") return <Navigate to="/login" replace />;
+    if (!user || user.role !== "employee") return <Navigate to="/hr/home" replace />;
 
     // if (user && location.pathname === "/") {
     //     return <Navigate to="/home" replace />;

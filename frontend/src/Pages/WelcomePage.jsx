@@ -4,10 +4,10 @@ import { useAuth } from "../context/AuthContext";
 
 const WelcomePage = () => {
     const [glow, setGlow] = useState(false);
-    const { user } = useAuth();
-    if (user) {
-        return <Navigate to="/home" replace />;
-    }
+    // const { user } = useAuth();
+    // if (user) {
+    //     return <Navigate to="/home" replace />;
+    // }
     useEffect(() => {
         const interval = setInterval(() => {
             setGlow((prev) => !prev);

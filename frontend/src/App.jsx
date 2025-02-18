@@ -33,15 +33,15 @@ function ApplicantProfileForHRViaParams() {
 
 
 function App() {
-    useEffect(() => {
-        const handleBeforeUnload = () => {
-            localStorage.removeItem("jwt");
-        };
-        window.addEventListener("beforeunload", handleBeforeUnload);
-        return () => {
-            window.removeEventListener("beforeunload", handleBeforeUnload);
-        };
-    }, []);
+    // useEffect(() => {
+    //     const handleBeforeUnload = () => {
+    //         localStorage.removeItem("jwt");
+    //     };
+    //     window.addEventListener("beforeunload", handleBeforeUnload);
+    //     return () => {
+    //         window.removeEventListener("beforeunload", handleBeforeUnload);
+    //     };
+    // }, []);
     return (
         <AuthProvider>
             <Router>
@@ -58,7 +58,7 @@ function App() {
                         <Route path="/hr/housing" element={<HRRoute><HousingManagementPage /></HRRoute>} />
                         <Route path="/hr/HR_housing" element={<HRRoute><HRPage /></HRRoute>} />
                         <Route path="/hr/visa-status" element={<HRRoute><VisaStatusPage /></HRRoute>} />
-                        <Route path="/hr/application-view/:employeeId" element={<HRRoute><HRApplicationViewPage /></HRRoute>} />
+                        <Route path="/hr/application-view/:employeeId" element={<HRApplicationViewPage />} />
                         <Route path="/hr/applicant/:applicantId" element={<HRRoute><ApplicantProfileForHRViaParams /></HRRoute>} />
                         <Route path="/employee/:id" element={<HRRoute><EmployeeProfileDetailPage /></HRRoute>} />
                         {/* Protected Routes (Logged-in users) */}
