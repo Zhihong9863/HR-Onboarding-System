@@ -64,7 +64,7 @@ const Navbar = () => {
                             ) : (
 
                                 <>
-                                    {(applicationStatus === "PENDING" || applicationStatus === "REJECTED") ? (
+                                    {(!applicationStatus || applicationStatus === "PENDING" || applicationStatus === "REJECTED" || applicationStatus === "DRAFT") ? (
                                         <NavItem to="/onboarding" icon={<FaUserCheck />} label="Onboarding" />
                                     ) : (
                                         <>
