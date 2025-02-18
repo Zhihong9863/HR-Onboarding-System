@@ -472,9 +472,9 @@ const HRPage = () => {
                                                                                                         onChange={(e) => setNewStatus(e.target.value)}
                                                                                                         className="border border-gray-300 p-1 rounded mr-2"
                                                                                                     >
-                                                                                                        <option value="initial">initial</option>
-                                                                                                        <option value="pending">pending</option>
-                                                                                                        <option value="done">done</option>
+                                                                                                        <option value="Open">Open</option>
+                                                                                                        <option value="In Progress">In Progress</option>
+                                                                                                        <option value="Closed">Closed</option>
                                                                                                     </select>
                                                                                                     <button
                                                                                                         onClick={() => handleStatusSave(report.id)}
