@@ -118,9 +118,6 @@ This **HR Onboarding System** addresses the needs of both **new employees** and 
 ## 3. Database Design and System design Images
 
 ### 3.1 MongoDB (EmployeeService)
-
-**Employee (MongoDB)**
-
 ![employee](https://github.com/user-attachments/assets/4e650f4d-627c-4595-9241-0e534cc38c2d)
 
 ### 3.2 MySQL (AWS RDS)
@@ -175,11 +172,11 @@ Although the project is split into multiple microservices (each in its own repo)
 - **`src/main/resources`**: `application.yml` or `application.properties` plus other resource files.
 
 **Microservice Repos**:
-1. `employee-service/`
-2. `application-service/`
-3. `housing-service/`
-4. `email-service/`
-5. `auth-service/` (Not participating in microservices)
+1. `EmployeeService/`
+2. `ApplicationService/`
+3. `HousingService/`
+4. `EmailService/`
+5. `authentication-server/` (Not participating in microservices)
 6. `gateway/`
 7. `discovery-server/`
 
@@ -232,12 +229,12 @@ Although the project is split into multiple microservices (each in its own repo)
 4. **Run Services**
     - Start the Eureka Server:
       ```bash
-      cd eureka-server
+      cd discovery-server
       mvn spring-boot:run
       ```
     - Start the API Gateway:
       ```bash
-      cd api-gateway
+      cd gateway
       mvn spring-boot:run
       ```
     - Start each microservice (EmployeeService, ApplicationService, HousingService, EmailService) similarly.
